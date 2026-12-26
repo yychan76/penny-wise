@@ -286,7 +286,8 @@ input.invalid{border-color:var(--coral);}
           </select>
         </div>
       </div>
-      <p class="hint">For bundles, enter the amount of <strong>one individual item</strong> — we multiply it by the number of items.</p>
+      <p class="hint">For bundles, enter the amount of <strong>one individual item</strong> — we multiply it by the number of items.<br>
+      For countable packs (unit = items/pieces), enter <strong>how many items are in the pack</strong>: a pack of 4 apples → amount 4 (priced per apple, even in a 2-bundle → 8 apples).</p>
 
       <div class="row" id="densityRow" style="display:none; margin-top:4px;">
         <div class="field">
@@ -500,17 +501,17 @@ const LIQUIDS = [
 
 /* ---------------- Category keyword suggestions ---------------- */
 const CATEGORY_RULES = [
-  [/\b(milk|cheese|yogurt|yoghurt|butter|cream|egg)\b/i, "Dairy"],
+  [/\b(milks?|cheese|yogurts?|yoghurts?|butters?|creams?|eggs?)\b/i, "Dairy"],
   [/\b(oil|oils|vinegar|dressing|mayo|canola|sunflower|olive|rapeseed|vegetable oil)\b/i, "Oils & Vinegars"],
   [/\b(bread|bagel|bun|roll|cake|muffin)\b/i, "Bakery"],
   [/\b(rice|pasta|spaghetti|noodle|flour|sugar|salt|cereal|oat|bean|lentil|can|tin)\b/i, "Pantry"],
-  [/\b(apple|banana|orange|fruit|vegetable|veg|tomato|lettuce|onion|potato|carrot|berry|grape)\b/i, "Fresh Produce"],
+  [/\b(apples?|bananas?|oranges?|fruit|fruits|vegetable|vegetables|veg|tomatoes?|lettuce|onions?|potatoes?|carrots?|berries?|grapes?)\b/i, "Fresh Produce"],
   [/\b(chicken|beef|pork|lamb|bacon|ham|sausage|meat)\b/i, "Meat & Seafood"],
   [/\b(fish|salmon|tuna|shrimp|prawn|cod|seafood)\b/i, "Meat & Seafood"],
   [/\b(soap|shampoo|detergent|bleach|tissue|diaper|napkin|cleaner)\b/i, "Household"],
   [/\b(soda|cola|juice|water|tea|coffee|beer|wine)\b/i, "Beverages"],
   [/\b(frozen|ice cream|gelato)\b/i, "Frozen Foods"],
-  [/\b(chip|crisps|cracker|cookie|biscuit|chocolate|snack|candy|sweet)\b/i, "Snacks & Sweets"],
+  [/\b(chips?|crisps|crackers?|cookies?|biscuits?|chocolates?|snack|candy|sweets?)\b/i, "Snacks & Sweets"],
   [/\b(jam|honey|sauce|ketchup|mustard|pickle|paste)\b/i, "Condiments"],
 ];
 function suggestCategory(name){
@@ -550,7 +551,11 @@ function computeUnitPrice(p){
   const dim = dimensionOf(p.perItemUnit);
 
   if (dim === "count"){
-    const totalItems = count; // countable: total = number of items
+    // Countable: perItemAmount = how many items are in one pack/unit
+    // (e.g. a pack of 4 apples → amount 4). Total = amount × number of packs,
+    // so a 2-bundle of 4-packs = 8 apples.
+    const perPack = Number(p.perItemAmount) || 0;
+    const totalItems = count * (perPack > 0 ? perPack : 1);
     return {
       dimension:"count", totalQty: totalItems, totalUnit: totalItems === 1 ? "item" : "items",
       canonical: totalItems > 0 ? price / totalItems : 0,
@@ -724,7 +729,7 @@ $("pCategory").addEventListener("change", () => { categoryManual = true; });
 $("pUnit").addEventListener("change", () => {
   // Switch default amount placeholder hints
   const u = $("pUnit").value;
-  const ph = {g:"e.g. 500",kg:"e.g. 1",oz:"e.g. 16",lb:"e.g. 1",ml:"e.g. 330",L:"e.g. 2",floz:"e.g. 12",cup:"e.g. 1",tbsp:"e.g. 1",item:"e.g. 1"};
+  const ph = {g:"e.g. 500",kg:"e.g. 1",oz:"e.g. 16",lb:"e.g. 1",ml:"e.g. 330",L:"e.g. 2",floz:"e.g. 12",cup:"e.g. 1",tbsp:"e.g. 1",item:"e.g. 4 (a pack of 4)"};
   $("pAmount").placeholder = ph[u] || "";
   if (u === "item" && !$("pCount").value) $("pCount").value = "1";
   updateDensityVisibility(); // liquid density only makes sense for weight units
