@@ -443,6 +443,10 @@ input.invalid{border-color:var(--coral);}
       <option value="₹">₹ (Rupee)</option>
       <option value="A$">A$ (Australian $)</option>
       <option value="C$">C$ (Canadian $)</option>
+      <option value="RM">RM (Malaysian Ringgit)</option>
+      <option value="CN¥">CN¥ (Chinese Yuan)</option>
+      <option value="₩">₩ (Korean Won)</option>
+      <option value="NT$">NT$ (New Taipei Dollar)</option>
       <option value="custom">Custom…</option>
     </select>
     <div id="customCurrencyWrap" style="display:none; margin-top:10px;">
@@ -463,7 +467,9 @@ input.invalid{border-color:var(--coral);}
           <option value="USD">USD $</option><option value="EUR">EUR €</option>
           <option value="GBP">GBP £</option><option value="AUD">AUD A$</option>
           <option value="CAD">CAD C$</option><option value="JPY">JPY ¥</option>
-          <option value="INR">INR ₹</option>
+          <option value="INR">INR ₹</option><option value="MYR">MYR RM</option>
+          <option value="CNY">CNY CN¥</option><option value="KRW">KRW ₩</option>
+          <option value="TWD">TWD NT$</option>
         </select>
       </div>
     </div>
@@ -1201,16 +1207,17 @@ function klConvert(){
 ["klValue","klDirection","customDensity"].forEach(id => $(id).addEventListener("input", klConvert));
 
 /* ---------------- Settings ---------------- */
-const CURRENCIES = ["SGD","USD","EUR","GBP","AUD","CAD","JPY","INR"];
+const CURRENCIES = ["SGD","USD","EUR","GBP","AUD","CAD","JPY","INR","MYR","CNY","KRW","TWD"];
 function initSettings(){
-  $("currencySelect").value = ["S$","$","€","£","¥","₹","A$","C$"].includes(settings.currency) ? settings.currency : "custom";
-  if (!["S$","$","€","£","¥","₹","A$","C$"].includes(settings.currency)){
+  const KNOWN_SYMBOLS = ["S$","$","€","£","¥","₹","A$","C$","RM","CN¥","₩","NT$"];
+  $("currencySelect").value = KNOWN_SYMBOLS.includes(settings.currency) ? settings.currency : "custom";
+  if (!KNOWN_SYMBOLS.includes(settings.currency)){
     $("customCurrencyWrap").style.display = "";
     $("customCurrency").value = settings.currency;
   }
   $("currencySelect").addEventListener("change", () => {
     const v = $("currencySelect").value;
-    if (v === "custom"){ $("customCurrencyWrap").style.display = ""; settings.currency = "RM"; }
+    if (v === "custom"){ $("customCurrencyWrap").style.display = ""; settings.currency = "$"; }
     else { $("customCurrencyWrap").style.display = "none"; settings.currency = v; }
     saveSettings(); applyCurrency();
   });
