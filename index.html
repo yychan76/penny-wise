@@ -473,6 +473,10 @@ input.invalid{border-color:var(--coral);}
         </select>
       </div>
     </div>
+    <div style="display:flex; gap:10px; align-items:center; flex-wrap:wrap; margin-top:12px;">
+      <button class="btn btn-secondary btn-small" id="fetchRatesBtn" type="button">🔄 Update rates from the internet</button>
+      <span class="hint" id="ratesStatus" aria-live="polite"></span>
+    </div>
     <div id="ratesArea"></div>
     <div class="switch">
       <input type="checkbox" id="showConverted" aria-label="Show converted prices on product cards">
@@ -1227,10 +1231,18 @@ function initSettings(){
   });
   $("baseCurrency").value = settings.baseCurrency || "";
   $("baseCurrency").addEventListener("change", () => {
-    settings.baseCurrency = $("baseCurrency").value;
+    const newBase = $("baseCurrency").value;
+    // Rates are relative to the base currency — switching base invalidates
+    // old rates, so clear them and let the user re-fetch or re-enter.
+    if (newBase && newBase !== settings.baseCurrency && Object.keys(settings.rates || {}).length){
+      settings.rates = {};
+      toast("Base currency changed — previous rates cleared.");
+    }
+    settings.baseCurrency = newBase;
     if (!settings.rates) settings.rates = {};
     saveSettings(); renderRates(); renderProducts();
   });
+  $("fetchRatesBtn").addEventListener("click", () => fetchRates(true));
   $("showConverted").checked = !!settings.showConverted;
   $("showConverted").addEventListener("change", () => {
     settings.showConverted = $("showConverted").checked;
@@ -1238,9 +1250,58 @@ function initSettings(){
   });
   renderRates();
 }
+/* ---- Exchange-rate fetching: Frankfurter API (free, no key, no quota)
+   https://frankfurter.dev — reference rates from central banks.
+   Fetched rates fill the same settings.rates table; manual entries stay
+   as fallback. If the fetch fails (offline), existing rates are kept. ---- */
+const RATES_MAX_AGE_MS = 24 * 60 * 60 * 1000; // auto-refresh after 24 hours
+async function fetchRates(manual){
+  const base = settings.baseCurrency;
+  if (!base){
+    if (manual) toast("Choose a base currency first (above).");
+    return;
+  }
+  const status = $("ratesStatus");
+  const quotes = CURRENCIES.filter(c => c !== base).join(",");
+  status.textContent = "⏳ Fetching latest rates…";
+  try {
+    const res = await fetch(
+      "https://api.frankfurter.dev/v2/rates?base=" + encodeURIComponent(base) + "&quotes=" + quotes
+    );
+    if (!res.ok) throw new Error("HTTP " + res.status);
+    const data = await res.json(); // [{date, base, quote, rate}, ...]
+    if (!Array.isArray(data) || !data.length) throw new Error("empty response");
+    let updated = 0;
+    data.forEach(row => {
+      if (row && row.quote && isFinite(row.rate) && row.rate > 0){
+        settings.rates[row.quote] = row.rate;
+        updated++;
+      }
+    });
+    settings.ratesUpdatedAt = Date.now();
+    saveSettings(); renderRates(); renderProducts();
+    status.textContent = "✅ Updated " + updated + " rates" + (data[0] && data[0].date ? " (" + data[0].date + ")" : "") + ".";
+    if (manual) toast("💱 Exchange rates updated!");
+  } catch (err) {
+    // Keep whatever rates the user already has — never break the app
+    status.textContent = "⚠️ Couldn't update (" + (err && err.message ? err.message : "network error") + ") — keeping existing rates.";
+  }
+}
+function maybeAutoRefreshRates(){
+  if (!settings.baseCurrency || !navigator.onLine) return;
+  const age = Date.now() - (settings.ratesUpdatedAt || 0);
+  if (age > RATES_MAX_AGE_MS) fetchRates(false); // silent background refresh
+}
+
 function renderRates(){
   const area = $("ratesArea");
   const base = settings.baseCurrency;
+  const statusEl = $("ratesStatus");
+  if (statusEl && !statusEl.textContent.startsWith("⏳") && !statusEl.textContent.startsWith("⚠️")){
+    statusEl.textContent = settings.ratesUpdatedAt
+      ? "Last updated: " + new Date(settings.ratesUpdatedAt).toLocaleString()
+      : "";
+  }
   if (!base){ area.innerHTML = '<p class="hint" style="margin-top:10px;">Choose a base currency to enter rates.</p>'; return; }
   const others = CURRENCIES.filter(c => c !== base);
   area.innerHTML = '<table class="rates-table">' + others.map(c =>
@@ -1348,6 +1409,7 @@ initDensitySelect();
 updateUnitHints(); // sync placeholder/hints with the default unit on load
 initSettings();
 initPWA();
+maybeAutoRefreshRates(); // silently refresh stale rates (max once a day)
 setSaleType("single");
 convertUnit();
 klConvert();
