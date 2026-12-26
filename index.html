@@ -184,6 +184,17 @@ input.invalid{border-color:var(--coral);}
 .rates-table input{padding:8px 10px; font-size:1rem;}
 .switch{display:flex; align-items:center; gap:10px; margin-top:14px; font-weight:600;}
 .switch input{width:22px; height:22px; accent-color:var(--green);}
+/* currency visibility chips */
+.chip-row{display:flex; flex-wrap:wrap; gap:8px; margin-top:8px;}
+.chip-toggle{
+  border:2px solid var(--line); background:#fff; color:var(--ink-soft);
+  border-radius:999px; padding:8px 14px; font-weight:700; font-size:.9rem;
+  cursor:pointer; min-height:40px; transition:all .12s;
+}
+.chip-toggle.on{background:var(--green-light); border-color:var(--green); color:var(--green-dark);}
+.chip-toggle:hover{border-color:var(--green);}
+.chip-toggle:focus-visible{outline:3px solid var(--orange); outline-offset:2px;}
+.link-btn{background:none; border:none; color:var(--green-dark); font-weight:600; font-size:.85rem; cursor:pointer; padding:6px; text-decoration:underline;}
 
 /* ---------- Empty state ---------- */
 .empty{
@@ -481,6 +492,17 @@ input.invalid{border-color:var(--coral);}
     <div class="switch">
       <input type="checkbox" id="showConverted" aria-label="Show converted prices on product cards">
       <label for="showConverted" style="margin:0;">Show converted price on product cards</label>
+    </div>
+    <div id="visibleCurrenciesWrap" style="display:none; margin-top:16px;">
+      <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:6px;">
+        <strong style="font-size:.95rem;">Currencies shown on product cards</strong>
+        <span>
+          <button type="button" class="link-btn" id="showAllBtn">Show all</button>
+          <button type="button" class="link-btn" id="hideAllBtn">Hide all</button>
+        </span>
+      </div>
+      <p class="hint">Tap a currency to show/hide its converted price on product cards. Hiding doesn't delete the rate.</p>
+      <div class="chip-row" id="chipRow" role="group" aria-label="Currency visibility"></div>
     </div>
   </div>
 
@@ -972,10 +994,13 @@ function productCard(p, isBest){
   }
   if (settings.showConverted && settings.baseCurrency && settings.rates){
     // rates[X] = how many units of X per 1 base currency, e.g. 1 USD = 0.79 GBP
-    const lines = Object.entries(settings.rates).map(([cur, r]) => {
-      r = Number(r);
-      return (isFinite(r) && r > 0) ? "≈ " + fmtPlain(p.price * r) + " " + cur : "";
-    }).filter(Boolean);
+    const hidden = settings.hiddenCurrencies || [];
+    const lines = Object.entries(settings.rates)
+      .filter(([cur]) => !hidden.includes(cur)) // respect user's hide preferences
+      .map(([cur, r]) => {
+        r = Number(r);
+        return (isFinite(r) && r > 0) ? "≈ " + fmtPlain(p.price * r) + " " + cur : "";
+      }).filter(Boolean);
     if (lines.length){
       html += '<div class="converted">🌍 ' + lines.join(" &nbsp;·&nbsp; ") + " <span style=\"font-weight:400;color:var(--ink-soft);\">(base: " + settings.baseCurrency + ")</span></div>";
     }
@@ -1240,15 +1265,18 @@ function initSettings(){
     }
     settings.baseCurrency = newBase;
     if (!settings.rates) settings.rates = {};
-    saveSettings(); renderRates(); renderProducts();
+    saveSettings(); renderRates(); renderChips(); renderProducts();
   });
   $("fetchRatesBtn").addEventListener("click", () => fetchRates(true));
+  $("showAllBtn").addEventListener("click", () => setAllCurrenciesVisible(true));
+  $("hideAllBtn").addEventListener("click", () => setAllCurrenciesVisible(false));
   $("showConverted").checked = !!settings.showConverted;
   $("showConverted").addEventListener("change", () => {
     settings.showConverted = $("showConverted").checked;
     saveSettings(); renderProducts();
   });
   renderRates();
+  renderChips();
 }
 /* ---- Exchange-rate fetching: Frankfurter API (free, no key, no quota)
    https://frankfurter.dev — reference rates from central banks.
@@ -1291,6 +1319,41 @@ function maybeAutoRefreshRates(){
   if (!settings.baseCurrency || !navigator.onLine) return;
   const age = Date.now() - (settings.ratesUpdatedAt || 0);
   if (age > RATES_MAX_AGE_MS) fetchRates(false); // silent background refresh
+}
+
+/* ---- Currency visibility chips (Option B): toggle which currencies
+   appear on product cards. Stored in settings.hiddenCurrencies. ---- */
+function renderChips(){
+  const wrap = $("visibleCurrenciesWrap");
+  const base = settings.baseCurrency;
+  if (!base){ wrap.style.display = "none"; return; }
+  wrap.style.display = "";
+  const hidden = settings.hiddenCurrencies || [];
+  const row = $("chipRow");
+  row.innerHTML = "";
+  CURRENCIES.filter(c => c !== base).forEach(c => {
+    const on = !hidden.includes(c);
+    const b = document.createElement("button");
+    b.type = "button";
+    b.className = "chip-toggle" + (on ? " on" : "");
+    b.textContent = (on ? "✓ " : "") + c;
+    b.setAttribute("aria-pressed", String(on));
+    b.setAttribute("aria-label", (on ? "Hide " : "Show ") + c + " on product cards");
+    b.addEventListener("click", () => toggleCurrencyVisible(c));
+    row.appendChild(b);
+  });
+}
+function toggleCurrencyVisible(c){
+  if (!Array.isArray(settings.hiddenCurrencies)) settings.hiddenCurrencies = [];
+  const i = settings.hiddenCurrencies.indexOf(c);
+  if (i >= 0) settings.hiddenCurrencies.splice(i, 1);
+  else settings.hiddenCurrencies.push(c);
+  saveSettings(); renderChips(); renderProducts();
+}
+function setAllCurrenciesVisible(on){
+  const base = settings.baseCurrency;
+  settings.hiddenCurrencies = on ? [] : CURRENCIES.filter(c => c !== base);
+  saveSettings(); renderChips(); renderProducts();
 }
 
 function renderRates(){
