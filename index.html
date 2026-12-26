@@ -446,18 +446,18 @@ input.invalid{border-color:var(--coral);}
     <h2 class="section-title">💱 Currency</h2>
     <label for="currencySelect">Currency symbol</label>
     <select id="currencySelect">
-      <option value="S$" selected>S$ (Singapore Dollar)</option>
-      <option value="$">$ (US Dollar)</option>
-      <option value="€">€ (Euro)</option>
-      <option value="£">£ (Pound)</option>
-      <option value="¥">¥ (Yen)</option>
-      <option value="₹">₹ (Rupee)</option>
-      <option value="A$">A$ (Australian $)</option>
-      <option value="C$">C$ (Canadian $)</option>
-      <option value="RM">RM (Malaysian Ringgit)</option>
-      <option value="CN¥">CN¥ (Chinese Yuan)</option>
-      <option value="₩">₩ (Korean Won)</option>
-      <option value="NT$">NT$ (New Taipei Dollar)</option>
+      <option value="S$" selected>🇸🇬 S$ (Singapore Dollar)</option>
+      <option value="$">🇺🇸 $ (US Dollar)</option>
+      <option value="€">🇪🇺 € (Euro)</option>
+      <option value="£">🇬🇧 £ (Pound)</option>
+      <option value="¥">🇯🇵 ¥ (Yen)</option>
+      <option value="₹">🇮🇳 ₹ (Rupee)</option>
+      <option value="A$">🇦🇺 A$ (Australian $)</option>
+      <option value="C$">🇨🇦 C$ (Canadian $)</option>
+      <option value="RM">🇲🇾 RM (Malaysian Ringgit)</option>
+      <option value="CN¥">🇨🇳 CN¥ (Chinese Yuan)</option>
+      <option value="₩">🇰🇷 ₩ (Korean Won)</option>
+      <option value="NT$">🇹🇼 NT$ (New Taipei Dollar)</option>
       <option value="custom">Custom…</option>
     </select>
     <div id="customCurrencyWrap" style="display:none; margin-top:10px;">
@@ -474,13 +474,13 @@ input.invalid{border-color:var(--coral);}
         <label for="baseCurrency">My base currency</label>
         <select id="baseCurrency">
           <option value="">— Not enabled —</option>
-          <option value="SGD">SGD S$</option>
-          <option value="USD">USD $</option><option value="EUR">EUR €</option>
-          <option value="GBP">GBP £</option><option value="AUD">AUD A$</option>
-          <option value="CAD">CAD C$</option><option value="JPY">JPY ¥</option>
-          <option value="INR">INR ₹</option><option value="MYR">MYR RM</option>
-          <option value="CNY">CNY CN¥</option><option value="KRW">KRW ₩</option>
-          <option value="TWD">TWD NT$</option>
+          <option value="SGD">🇸🇬 SGD S$</option>
+          <option value="USD">🇺🇸 USD $</option><option value="EUR">🇪🇺 EUR €</option>
+          <option value="GBP">🇬🇧 GBP £</option><option value="AUD">🇦🇺 AUD A$</option>
+          <option value="CAD">🇨🇦 CAD C$</option><option value="JPY">🇯🇵 JPY ¥</option>
+          <option value="INR">🇮🇳 INR ₹</option><option value="MYR">🇲🇾 MYR RM</option>
+          <option value="CNY">🇨🇳 CNY CN¥</option><option value="KRW">🇰🇷 KRW ₩</option>
+          <option value="TWD">🇹🇼 TWD NT$</option>
         </select>
       </div>
     </div>
@@ -999,7 +999,7 @@ function productCard(p, isBest){
       .filter(([cur]) => !hidden.includes(cur)) // respect user's hide preferences
       .map(([cur, r]) => {
         r = Number(r);
-        return (isFinite(r) && r > 0) ? "≈ " + fmtPlain(p.price * r) + " " + cur : "";
+        return (isFinite(r) && r > 0) ? flagOf(cur) + " ≈ " + fmtPlain(p.price * r) + " " + cur : "";
       }).filter(Boolean);
     if (lines.length){
       html += '<div class="converted">🌍 ' + lines.join(" &nbsp;·&nbsp; ") + " <span style=\"font-weight:400;color:var(--ink-soft);\">(base: " + settings.baseCurrency + ")</span></div>";
@@ -1237,6 +1237,13 @@ function klConvert(){
 
 /* ---------------- Settings ---------------- */
 const CURRENCIES = ["SGD","USD","EUR","GBP","AUD","CAD","JPY","INR","MYR","CNY","KRW","TWD"];
+/* Flag emoji per currency code, for at-a-glance scanning.
+   (On Windows some platforms render flags as letters — codes always shown.) */
+const CURRENCY_FLAGS = {
+  SGD:"🇸🇬", USD:"🇺🇸", EUR:"🇪🇺", GBP:"🇬🇧", AUD:"🇦🇺", CAD:"🇨🇦",
+  JPY:"🇯🇵", INR:"🇮🇳", MYR:"🇲🇾", CNY:"🇨🇳", KRW:"🇰🇷", TWD:"🇹🇼"
+};
+function flagOf(code){ return CURRENCY_FLAGS[code] || ""; }
 function initSettings(){
   const KNOWN_SYMBOLS = ["S$","$","€","£","¥","₹","A$","C$","RM","CN¥","₩","NT$"];
   $("currencySelect").value = KNOWN_SYMBOLS.includes(settings.currency) ? settings.currency : "custom";
@@ -1336,7 +1343,7 @@ function renderChips(){
     const b = document.createElement("button");
     b.type = "button";
     b.className = "chip-toggle" + (on ? " on" : "");
-    b.textContent = (on ? "✓ " : "") + c;
+    b.textContent = (on ? "✓ " : "") + flagOf(c) + " " + c;
     b.setAttribute("aria-pressed", String(on));
     b.setAttribute("aria-label", (on ? "Hide " : "Show ") + c + " on product cards");
     b.addEventListener("click", () => toggleCurrencyVisible(c));
@@ -1368,7 +1375,7 @@ function renderRates(){
   if (!base){ area.innerHTML = '<p class="hint" style="margin-top:10px;">Choose a base currency to enter rates.</p>'; return; }
   const others = CURRENCIES.filter(c => c !== base);
   area.innerHTML = '<table class="rates-table">' + others.map(c =>
-    "<tr><td><strong>" + c + "</strong></td><td>" + base + " 1 =</td>" +
+    "<tr><td><strong>" + flagOf(c) + " " + c + "</strong></td><td>" + base + " 1 =</td>" +
     '<td><input type="number" step="0.0001" min="0" data-rate="' + c + '" value="' + (settings.rates[c] != null ? settings.rates[c] : "") + '" placeholder="rate" aria-label="Rate for ' + c + '"></td></tr>'
   ).join("") + "</table>";
   area.querySelectorAll("input[data-rate]").forEach(inp => inp.addEventListener("input", () => {
