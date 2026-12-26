@@ -1,12 +1,16 @@
 /* PennyWise service worker — offline-first caching.
    Caches the app shell so it works with no internet once installed. */
-const CACHE = "pennywise-v3";
+const CACHE = "pennywise-v4";
 const ASSETS = [
   "./",
   "./index.html",
   "./manifest.webmanifest",
   "./icon.svg",
-  "./icon-maskable.svg"
+  "./icon-192.png",
+  "./icon-512.png",
+  "./maskable-512.png",
+  "./screenshot-wide.png",
+  "./screenshot-mobile.png"
 ];
 
 self.addEventListener("install", event => {

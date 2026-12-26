@@ -54,7 +54,7 @@ PennyWise includes a web app manifest and icons for PWA launch screens and home-
 
 The manifest also declares wide and narrow screenshots for richer install prompts on supported browsers.
 
-The service worker uses an offline-first app-shell cache (`pennywise-v3`). It caches the app files, manifest, and SVG icons on install, removes older PennyWise caches after activation, and caches successful same-origin requests as they are visited.
+The service worker uses an offline-first app-shell cache (`pennywise-v4`). It caches the app shell, manifest, and all manifest icons and screenshots on install, removes older PennyWise caches after activation, and caches successful same-origin requests as they are visited.
 
 ## Using PennyWise
 
