@@ -45,7 +45,12 @@ Serving the app through localhost or HTTPS enables its service worker, installat
 
 When supported by your browser, an **Install app** button appears in the header. Chromium-based browsers on Android and desktop can add PennyWise as a standalone application.
 
-PennyWise also includes an app manifest and maskable SVG icons for PWA launch screens and home-screen icons.
+PennyWise includes a web app manifest and icons for PWA launch screens and home-screen installation:
+
+- `icon-192.png` — 192 × 192 app icon
+- `icon-512.png` — 512 × 512 app icon
+- `maskable-512.png` — 512 × 512 maskable app icon
+- `icon.svg` and `icon-maskable.svg` — additional SVG icons
 
 ## Using PennyWise
 
@@ -98,6 +103,9 @@ Use a current version of Chrome, Edge, Firefox, or Safari.
 ├── sw.js                # Offline app-shell cache and service worker
 ├── icon.svg             # PWA and browser icon
 ├── icon-maskable.svg    # Maskable PWA icon
+├── icon-192.png         # 192 × 192 PWA icon
+├── icon-512.png         # 512 × 512 PWA icon
+├── maskable-512.png     # 512 × 512 maskable PWA icon
 ├── LICENSE              # GNU General Public License v3
 └── README.md
 ```
