@@ -1,6 +1,6 @@
 /* PennyWise service worker — offline-first caching.
    Caches the app shell so it works with no internet once installed. */
-const CACHE = "pennywise-v1";
+const CACHE = "pennywise-v2";
 const ASSETS = [
   "./",
   "./index.html",
