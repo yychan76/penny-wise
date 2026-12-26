@@ -670,14 +670,19 @@ function displayLabelFor(du, dim){
 }
 
 /* ---------------- Formatting ---------------- */
-function fmtCurrency(v){
+/* Plain number formatting with adaptive decimals — NO currency symbol.
+   Used for foreign-currency conversions where the symbol must not be S$. */
+function fmtPlain(v){
   if (!isFinite(v)) return "—";
   const abs = Math.abs(v);
   let decimals = 2;
   if (abs > 0 && abs < 0.1) decimals = 4;
   else if (abs < 1) decimals = 3;
-  const s = v.toLocaleString(undefined, {minimumFractionDigits:decimals, maximumFractionDigits:decimals});
-  return settings.currency + s;
+  return v.toLocaleString(undefined, {minimumFractionDigits:decimals, maximumFractionDigits:decimals});
+}
+function fmtCurrency(v){
+  if (!isFinite(v)) return "—";
+  return settings.currency + fmtPlain(v);
 }
 function fmtQty(grams, dim){
   if (dim === "count") return null;
@@ -959,7 +964,7 @@ function productCard(p, isBest){
     // rates[X] = how many units of X per 1 base currency, e.g. 1 USD = 0.79 GBP
     const lines = Object.entries(settings.rates).map(([cur, r]) => {
       r = Number(r);
-      return (isFinite(r) && r > 0) ? "≈ " + fmtCurrency(p.price * r) + " " + cur : "";
+      return (isFinite(r) && r > 0) ? "≈ " + fmtPlain(p.price * r) + " " + cur : "";
     }).filter(Boolean);
     if (lines.length){
       html += '<div class="converted">🌍 ' + lines.join(" &nbsp;·&nbsp; ") + " <span style=\"font-weight:400;color:var(--ink-soft);\">(base: " + settings.baseCurrency + ")</span></div>";
