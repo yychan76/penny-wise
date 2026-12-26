@@ -191,6 +191,21 @@ input.invalid{border-color:var(--coral);}
 }
 .empty .emoji{font-size:3rem; display:block; margin-bottom:10px;}
 
+/* ---------- In-app confirm dialogs (replaces native confirm/prompt,
+   whose titles browsers force to the web domain) ---------- */
+#modalOverlay{
+  position:fixed; inset:0; background:rgba(34,48,60,.45);
+  display:flex; align-items:center; justify-content:center;
+  z-index:200; padding:20px;
+}
+.modal{
+  background:#fff; border-radius:16px; box-shadow:0 10px 40px rgba(0,0,0,.25);
+  max-width:420px; width:100%; padding:22px; animation:fadeIn .15s ease;
+}
+.modal-title{font-weight:800; font-size:1.15rem; color:var(--green-dark); margin-bottom:10px;}
+.modal-msg{font-size:1rem; margin-bottom:18px; white-space:pre-line;}
+.modal-btns{display:flex; gap:10px; justify-content:flex-end; flex-wrap:wrap;}
+
 /* ---------- Toast ---------- */
 #toast{
   position:fixed; bottom:22px; left:50%; transform:translateX(-50%) translateY(80px);
@@ -473,6 +488,14 @@ input.invalid{border-color:var(--coral);}
 
 </main>
 
+<div id="modalOverlay" style="display:none;" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+  <div class="modal">
+    <div class="modal-title" id="modalTitle">🛒 PennyWise</div>
+    <div class="modal-msg" id="modalMsg"></div>
+    <div class="modal-btns" id="modalBtns"></div>
+  </div>
+</div>
+
 <div id="toast" role="status"></div>
 
 <script>
@@ -677,6 +700,31 @@ tabButtons.forEach(btn => btn.addEventListener("click", () => {
   if (btn.dataset.tab === "products") renderProducts();
   if (btn.dataset.tab === "compare") renderCompare();
 }));
+
+/* ---------------- In-app dialogs ---------------- */
+function uiDialog(message, buttons){
+  return new Promise(resolve => {
+    const ov = $("modalOverlay");
+    $("modalMsg").textContent = message;
+    const box = $("modalBtns");
+    box.innerHTML = "";
+    buttons.forEach(b => {
+      const btn = document.createElement("button");
+      btn.className = "btn " + (b.className || "btn-secondary");
+      btn.textContent = b.label;
+      btn.addEventListener("click", () => { ov.style.display = "none"; resolve(b.value); });
+      box.appendChild(btn);
+    });
+    ov.style.display = "flex";
+    box.querySelector("button").focus();
+  });
+}
+function uiConfirm(message, okLabel){
+  return uiDialog(message, [
+    {label:"Cancel", value:false, className:"btn-ghost"},
+    {label: okLabel || "OK", value:true, className:"btn-primary"}
+  ]);
+}
 
 /* ---------------- Toast ---------------- */
 let toastTimer;
@@ -976,9 +1024,11 @@ document.addEventListener("click", e => {
   const idx = products.findIndex(p => p.id === id);
   if (idx < 0) return;
   if (btn.dataset.act === "del"){
-    if (confirm('Delete "' + products[idx].name + '"?')){
-      products.splice(idx, 1); saveProducts(); renderProducts(); renderCompare(); toast("Deleted.");
-    }
+    uiConfirm('Delete "' + products[idx].name + '"?', "Delete").then(ok => {
+      if (ok){
+        products.splice(idx, 1); saveProducts(); renderProducts(); renderCompare(); toast("Deleted.");
+      }
+    });
   } else if (btn.dataset.act === "edit"){
     loadIntoForm(products[idx]);
   }
@@ -1013,9 +1063,11 @@ function switchTab(name){
 ["searchBox","catFilter","sortSelect"].forEach(id => $(id).addEventListener("input", renderProducts));
 $("clearAllBtn").addEventListener("click", () => {
   if (!products.length) return;
-  if (confirm("Delete ALL saved products? This cannot be undone.")){
-    products = []; saveProducts(); renderProducts(); renderCompare(); toast("All products cleared.");
-  }
+  uiConfirm("Delete ALL saved products? This cannot be undone.", "Delete all").then(ok => {
+    if (ok){
+      products = []; saveProducts(); renderProducts(); renderCompare(); toast("All products cleared.");
+    }
+  });
 });
 
 /* ---------------- Compare view ---------------- */
@@ -1216,20 +1268,26 @@ $("importFile").addEventListener("change", e => {
       if (!Array.isArray(incoming)) throw new Error("bad");
       const clean = incoming.filter(p => p && typeof p === "object" && typeof p.price === "number" && p.name);
       if (!clean.length) throw new Error("empty");
-      let mode = "replace";
-      if (products.length){
-        const ans = prompt(clean.length + " products found in file.\nType MERGE to add to your current list, or anything else to REPLACE your current list:", "");
-        mode = (ans || "").trim().toUpperCase() === "MERGE" ? "merge" : "replace";
-      }
-      if (mode === "merge"){
-        const existingIds = new Set(products.map(p => p.id));
-        clean.forEach(p => { if (!existingIds.has(p.id)) products.push(p); });
+      const applyImport = mode => {
+        if (mode === "merge"){
+          const existingIds = new Set(products.map(p => p.id));
+          clean.forEach(p => { if (!existingIds.has(p.id)) products.push(p); });
+        } else {
+          products = clean;
+        }
+        products.forEach(p => { if (!p.id) p.id = Date.now() + "" + Math.random(); });
+        saveProducts(); renderProducts(); renderCompare();
+        toast("✅ Imported " + clean.length + " products (" + mode + ")");
+      };
+      if (!products.length){
+        applyImport("replace"); // empty list: nothing to lose, no dialog needed
       } else {
-        products = clean;
+        uiDialog(clean.length + " products found in the file.\nWhat would you like to do?", [
+          {label:"Cancel", value:null, className:"btn-ghost"},
+          {label:"Replace my list", value:"replace", className:"btn-danger"},
+          {label:"Merge into my list", value:"merge", className:"btn-primary"}
+        ]).then(mode => { if (mode) applyImport(mode); });
       }
-      products.forEach(p => { if (!p.id) p.id = Date.now() + "" + Math.random(); });
-      saveProducts(); renderProducts(); renderCompare();
-      toast("✅ Imported " + clean.length + " products (" + mode + ")");
     } catch (err) {
       msg.textContent = "Sorry, that file doesn't look like a PennyWise list.";
     }
