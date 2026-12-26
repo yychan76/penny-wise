@@ -30,15 +30,31 @@ self.addEventListener("activate", event => {
 });
 
 self.addEventListener("fetch", event => {
-  if (event.request.method !== "GET") return;
+  const req = event.request;
+  if (req.method !== "GET") return;
+
+  // NAVIGATIONS (opening the app): network-first so updates appear as soon
+  // as you're online; fall back to cache when offline.
+  if (req.mode === "navigate") {
+    event.respondWith(
+      fetch(req).then(response => {
+        const copy = response.clone();
+        caches.open(CACHE).then(cache => cache.put(req, copy));
+        return response;
+      }).catch(() => caches.match(req).then(r => r || caches.match("./index.html")))
+    );
+    return;
+  }
+
+  // ASSETS (icons, manifest, etc.): cache-first for speed.
   event.respondWith(
-    caches.match(event.request).then(cached => {
+    caches.match(req).then(cached => {
       if (cached) return cached;
-      return fetch(event.request).then(response => {
+      return fetch(req).then(response => {
         // Cache same-origin successful responses for offline use
-        if (response.ok && event.request.url.startsWith(self.location.origin)) {
+        if (response.ok && req.url.startsWith(self.location.origin)) {
           const copy = response.clone();
-          caches.open(CACHE).then(cache => cache.put(event.request, copy));
+          caches.open(CACHE).then(cache => cache.put(req, copy));
         }
         return response;
       }).catch(() => {
