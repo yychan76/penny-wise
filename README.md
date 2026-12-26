@@ -18,6 +18,8 @@ It supports single items and multi-packs, converts weight and volume measurement
 - Search, filter, sort, edit, and delete saved products
 - Export and import product lists as JSON
 - Store products and settings locally in the browser
+- Install as a standalone app on supported browsers
+- Cache the app shell for offline use after it is served over localhost or HTTPS
 
 ## Getting Started
 
@@ -36,6 +38,14 @@ python3 -m http.server 8000
 ```
 
 Then visit [http://localhost:8000](http://localhost:8000).
+
+Serving the app through localhost or HTTPS enables its service worker, installation prompt, and offline caching. Opening `index.html` directly still works, but PWA features are unavailable in that mode.
+
+## Installing PennyWise
+
+When supported by your browser, an **Install app** button appears in the header. Chromium-based browsers on Android and desktop can add PennyWise as a standalone application.
+
+PennyWise also includes an app manifest and maskable SVG icons for PWA launch screens and home-screen icons.
 
 ## Using PennyWise
 
@@ -83,8 +93,12 @@ Use a current version of Chrome, Edge, Firefox, or Safari.
 
 ```text
 .
-├── index.html  # Application markup, styles, and JavaScript
-├── LICENSE     # GNU General Public License v3
+├── index.html           # Application markup, styles, and JavaScript
+├── manifest.webmanifest # PWA name, colors, start URL, and icons
+├── sw.js                # Offline app-shell cache and service worker
+├── icon.svg             # PWA and browser icon
+├── icon-maskable.svg    # Maskable PWA icon
+├── LICENSE              # GNU General Public License v3
 └── README.md
 ```
 
