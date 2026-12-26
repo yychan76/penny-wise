@@ -1,0 +1,1227 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>PennyWise — Grocery Unit Price Calculator</title>
+<style>
+/* ============================================================
+   PennyWise — bright, friendly, readable unit-price calculator
+   ============================================================ */
+:root{
+  --green:#2fb56b; --green-dark:#1f8a50; --green-light:#e6f7ee;
+  --orange:#ff8a3d; --coral:#ff6b6b; --sun:#ffd166;
+  --ink:#22303c; --ink-soft:#5a6b7a; --bg:#f6faf7; --card:#ffffff;
+  --line:#dfe9e2; --shadow:0 4px 14px rgba(34,48,60,.08);
+  --radius:16px;
+}
+*{box-sizing:border-box; margin:0; padding:0;}
+html{font-size:16px;}
+body{
+  font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;
+  background:var(--bg); color:var(--ink);
+  font-variant-numeric:tabular-nums; line-height:1.5;
+  min-height:100vh;
+}
+header.app-header{
+  background:linear-gradient(120deg,var(--green) 0%,#43c37d 60%,#7ed49f 100%);
+  color:#fff; padding:18px 20px 14px; text-align:center;
+}
+header.app-header h1{font-size:1.6rem; letter-spacing:.3px;}
+header.app-header p{font-size:.95rem; opacity:.95; margin-top:2px;}
+header.app-header .logo{font-size:1.8rem; vertical-align:middle; margin-right:6px;}
+
+/* ---------- Tab navigation ---------- */
+nav.tabs{
+  display:flex; flex-wrap:wrap; justify-content:center; gap:6px;
+  background:var(--card); padding:8px 10px; box-shadow:var(--shadow);
+  position:sticky; top:0; z-index:50;
+}
+nav.tabs button{
+  border:none; background:transparent; color:var(--ink-soft);
+  font-size:1rem; font-weight:600; padding:10px 14px; border-radius:12px;
+  cursor:pointer; min-height:44px; transition:background .15s,color .15s;
+}
+nav.tabs button:hover{background:var(--green-light);}
+nav.tabs button.active{background:var(--green); color:#fff;}
+nav.tabs button:focus-visible{outline:3px solid var(--orange); outline-offset:2px;}
+
+main{max-width:1100px; margin:0 auto; padding:18px 14px 90px;}
+section.tab-panel{display:none;}
+section.tab-panel.visible{display:block; animation:fadeIn .18s ease;}
+@keyframes fadeIn{from{opacity:0; transform:translateY(4px);} to{opacity:1; transform:none;}}
+
+/* ---------- Cards & forms ---------- */
+.card{
+  background:var(--card); border-radius:var(--radius); box-shadow:var(--shadow);
+  padding:20px; margin-bottom:16px;
+}
+h2.section-title{font-size:1.25rem; margin-bottom:12px; color:var(--green-dark);}
+h3{font-size:1.05rem; margin-bottom:8px;}
+label{display:block; font-weight:600; font-size:.95rem; margin:12px 0 4px;}
+.hint{font-size:.85rem; color:var(--ink-soft); margin-top:3px;}
+input[type=text],input[type=number],select,textarea{
+  width:100%; padding:12px 14px; font-size:1.05rem; border:2px solid var(--line);
+  border-radius:12px; background:#fff; color:var(--ink); font-variant-numeric:tabular-nums;
+}
+input:focus,select:focus,textarea:focus{outline:none; border-color:var(--green);}
+input.invalid{border-color:var(--coral);}
+.row{display:flex; gap:12px; flex-wrap:wrap;}
+.row > .field{flex:1 1 180px;}
+.btn{
+  display:inline-flex; align-items:center; justify-content:center; gap:6px;
+  border:none; border-radius:12px; padding:12px 20px; font-size:1rem; font-weight:700;
+  cursor:pointer; min-height:44px; transition:filter .15s, transform .05s;
+}
+.btn:active{transform:scale(.98);}
+.btn:focus-visible{outline:3px solid var(--orange); outline-offset:2px;}
+.btn-primary{background:var(--green); color:#fff;}
+.btn-primary:hover{filter:brightness(1.08);}
+.btn-secondary{background:var(--green-light); color:var(--green-dark);}
+.btn-danger{background:#ffe9e9; color:#c0392b;}
+.btn-ghost{background:transparent; color:var(--ink-soft);}
+.btn-small{padding:8px 12px; font-size:.9rem; min-height:38px;}
+
+/* Sale type toggle */
+.toggle-group{display:flex; gap:8px; margin-top:4px;}
+.toggle-group button{
+  flex:1; padding:12px; border:2px solid var(--line); background:#fff; border-radius:12px;
+  font-size:1rem; font-weight:600; color:var(--ink-soft); cursor:pointer; min-height:48px;
+}
+.toggle-group button.selected{border-color:var(--green); background:var(--green-light); color:var(--green-dark);}
+
+/* Live preview */
+.preview{
+  margin-top:16px; background:var(--green-light); border-radius:12px; padding:14px 16px;
+  display:flex; align-items:baseline; gap:10px; flex-wrap:wrap;
+}
+.preview .big{font-size:1.7rem; font-weight:800; color:var(--green-dark);}
+.preview .lbl{font-size:.95rem; color:var(--ink-soft);}
+.error-msg{color:#c0392b; font-size:.9rem; margin-top:8px; min-height:1.2em;}
+
+/* ---------- Product cards ---------- */
+.toolbar{display:flex; gap:10px; flex-wrap:wrap; margin-bottom:14px;}
+.toolbar input,.toolbar select{flex:1 1 150px; width:auto;}
+.product-grid{display:grid; grid-template-columns:1fr; gap:14px;}
+.pcard{
+  background:var(--card); border-radius:var(--radius); box-shadow:var(--shadow);
+  padding:16px 18px; position:relative; border:2px solid transparent;
+}
+.pcard.best{border-color:var(--green); background:linear-gradient(180deg,#f2fbf6 0%,#fff 45%);}
+.best-badge{
+  position:absolute; top:-10px; right:14px; background:var(--green); color:#fff;
+  font-size:.78rem; font-weight:800; padding:4px 12px; border-radius:999px;
+  box-shadow:0 2px 6px rgba(0,0,0,.15); letter-spacing:.4px;
+}
+.pcard .p-name{font-size:1.15rem; font-weight:700; padding-right:90px;}
+.chip{
+  display:inline-block; font-size:.78rem; font-weight:700; padding:3px 10px;
+  border-radius:999px; background:#eef2ff; color:#4356c2; margin:6px 0;
+}
+.pcard .shelf{font-size:.95rem; color:var(--ink-soft); margin-top:2px;}
+.pcard .unitprice{
+  font-size:1.85rem; font-weight:800; color:var(--green-dark); margin:6px 0 2px;
+  font-variant-numeric:tabular-nums; letter-spacing:-.5px;
+}
+.pcard .unitprice small{font-size:.95rem; font-weight:600; color:var(--ink-soft);}
+.pcard .total-qty{font-size:.92rem; color:var(--ink-soft);}
+.pcard .note{
+  margin-top:8px; font-size:.88rem; background:#fff7e8; border-left:3px solid var(--sun);
+  padding:6px 10px; border-radius:0 8px 8px 0; color:#7a5b16;
+}
+.pcard .converted{margin-top:6px; font-size:.9rem; color:#4356c2; font-weight:600;}
+.pcard .actions{display:flex; gap:8px; margin-top:12px; flex-wrap:wrap;}
+
+/* ---------- Compare ---------- */
+.cat-group{margin-bottom:22px;}
+.cat-group h3{
+  display:flex; align-items:center; gap:8px; font-size:1.1rem; margin-bottom:10px;
+}
+.cat-group .count-pill{font-size:.75rem; background:var(--green-light); color:var(--green-dark); padding:2px 10px; border-radius:999px;}
+.compare-grid{display:grid; grid-template-columns:1fr; gap:10px;}
+.ccard{
+  background:var(--card); border-radius:14px; box-shadow:var(--shadow); padding:14px 16px;
+  border:2px solid transparent;
+}
+.ccard.best{border-color:var(--green);}
+.ccard .cn{font-weight:700; font-size:1.02rem;}
+.ccard .cp{font-size:1.5rem; font-weight:800; color:var(--green-dark);}
+.ccard .cm{font-size:.85rem; color:var(--ink-soft);}
+.ccard .best-flag{color:var(--green); font-weight:800; font-size:.85rem;}
+
+/* ---------- Tools ---------- */
+.converter{display:grid; grid-template-columns:1fr; gap:12px;}
+.conv-result{
+  background:var(--green-light); border-radius:12px; padding:14px 16px;
+  font-size:1.5rem; font-weight:800; color:var(--green-dark); text-align:center;
+}
+.swap-btn{align-self:center;}
+
+/* ---------- Settings ---------- */
+.settings-row{display:flex; gap:12px; flex-wrap:wrap; align-items:flex-end;}
+.settings-row .field{flex:1 1 200px;}
+.rates-table{width:100%; border-collapse:collapse; margin-top:10px;}
+.rates-table td{padding:6px 8px;}
+.rates-table input{padding:8px 10px; font-size:1rem;}
+.switch{display:flex; align-items:center; gap:10px; margin-top:14px; font-weight:600;}
+.switch input{width:22px; height:22px; accent-color:var(--green);}
+
+/* ---------- Empty state ---------- */
+.empty{
+  text-align:center; padding:44px 20px; color:var(--ink-soft);
+}
+.empty .emoji{font-size:3rem; display:block; margin-bottom:10px;}
+
+/* ---------- Toast ---------- */
+#toast{
+  position:fixed; bottom:22px; left:50%; transform:translateX(-50%) translateY(80px);
+  background:var(--ink); color:#fff; padding:12px 22px; border-radius:999px;
+  font-weight:600; opacity:0; transition:all .3s; z-index:100; pointer-events:none;
+  max-width:90vw; text-align:center;
+}
+#toast.show{opacity:1; transform:translateX(-50%) translateY(0);}
+
+/* ---------- Responsive ---------- */
+@media (min-width:640px){
+  .product-grid{grid-template-columns:repeat(2,1fr);}
+  .compare-grid{grid-template-columns:repeat(2,1fr);}
+  .converter{grid-template-columns:1fr 1fr; align-items:end;}
+  header.app-header h1{font-size:2rem;}
+}
+@media (min-width:1000px){
+  .product-grid{grid-template-columns:repeat(3,1fr);}
+  .compare-grid{grid-template-columns:repeat(3,1fr);}
+  main{padding:24px 20px 60px;}
+}
+</style>
+</head>
+<body>
+
+<header class="app-header">
+  <h1><span class="logo">🛒</span>PennyWise</h1>
+  <p>Know your real unit price — spot the best grocery deals</p>
+</header>
+
+<nav class="tabs" role="tablist" aria-label="Main navigation">
+  <button data-tab="add" class="active" role="tab" aria-selected="true">➕ Add</button>
+  <button data-tab="products" role="tab" aria-selected="false">📋 My Products</button>
+  <button data-tab="compare" role="tab" aria-selected="false">⚖️ Compare</button>
+  <button data-tab="tools" role="tab" aria-selected="false">🔧 Tools</button>
+  <button data-tab="settings" role="tab" aria-selected="false">⚙️ Settings</button>
+</nav>
+
+<main>
+
+<!-- ================= ADD PRODUCT ================= -->
+<section id="tab-add" class="tab-panel visible" role="tabpanel">
+  <div class="card">
+    <h2 class="section-title">Add a product</h2>
+    <form id="addForm" novalidate>
+      <label for="pName">Product name</label>
+      <input type="text" id="pName" placeholder="e.g. Barilla Spaghetti 500g" autocomplete="off">
+
+      <label for="pCategory">Category tag</label>
+      <input type="text" id="pCategory" list="categoryList" placeholder="e.g. Pantry" autocomplete="off">
+      <datalist id="categoryList"></datalist>
+      <p class="hint">We suggest a category from the product name — edit it any time.</p>
+
+      <label>Sale type</label>
+      <div class="toggle-group" role="group" aria-label="Sale type">
+        <button type="button" id="btnSingle" class="selected">🏷️ Single item</button>
+        <button type="button" id="btnBundle">📦 Bundle / multi-pack</button>
+      </div>
+
+      <label for="pPrice" id="priceLabel">Shelf price ($)</label>
+      <input type="number" id="pPrice" min="0" step="0.01" inputmode="decimal" placeholder="0.00">
+      <p class="hint" id="priceHint">The price shown on the label.</p>
+
+      <div class="row">
+        <div class="field" id="bundleCountField" style="display:none;">
+          <label for="pCount">Items in bundle</label>
+          <input type="number" id="pCount" min="1" step="1" inputmode="numeric" placeholder="e.g. 6" value="1">
+        </div>
+        <div class="field">
+          <label for="pAmount">Amount per item</label>
+          <input type="number" id="pAmount" min="0" step="any" inputmode="decimal" placeholder="e.g. 330">
+        </div>
+        <div class="field">
+          <label for="pUnit">Unit</label>
+          <select id="pUnit">
+            <optgroup label="Weight">
+              <option value="g">Grams (g)</option>
+              <option value="kg">Kilograms (kg)</option>
+              <option value="oz">Ounces (oz)</option>
+              <option value="lb">Pounds (lb)</option>
+            </optgroup>
+            <optgroup label="Volume">
+              <option value="ml">Millilitres (ml)</option>
+              <option value="L">Litres (L)</option>
+              <option value="floz">Fluid oz (US)</option>
+              <option value="cup">Cup</option>
+              <option value="tbsp">Tablespoon (tbsp)</option>
+            </optgroup>
+            <optgroup label="Count">
+              <option value="item" selected>Items / pieces</option>
+            </optgroup>
+          </select>
+        </div>
+      </div>
+      <p class="hint">For bundles, enter the amount of <strong>one individual item</strong> — we multiply it by the number of items.</p>
+
+      <div class="row" id="densityRow" style="display:none; margin-top:4px;">
+        <div class="field">
+          <label for="pDensity">Liquid density (optional)</label>
+          <select id="pDensity">
+            <option value="">— Not a liquid / skip —</option>
+          </select>
+          <p class="hint">For liquids sold by weight (e.g. detergent in kg), pick the liquid so we can also compare it per litre (kg → L).</p>
+        </div>
+        <div class="field" id="pDensityCustomWrap" style="display:none;">
+          <label for="pDensityCustom">Custom density (kg per litre)</label>
+          <input type="number" id="pDensityCustom" step="0.01" min="0.01" placeholder="e.g. 1.03">
+        </div>
+      </div>
+
+      <label for="pNote">Note (optional)</label>
+      <input type="text" id="pNote" placeholder="e.g. Promo: 2nd half price" autocomplete="off">
+
+      <div class="preview" id="livePreview" aria-live="polite">
+        <span class="lbl">Live unit price:</span>
+        <span class="big" id="previewValue">—</span>
+        <span class="lbl" id="previewDetail"></span>
+      </div>
+      <p class="error-msg" id="addError" role="alert"></p>
+
+      <div class="row" style="margin-top:14px;">
+        <button type="submit" class="btn btn-primary" style="flex:2;">💾 Save product</button>
+        <button type="reset" class="btn btn-ghost" id="resetBtn" style="flex:1;">Clear form</button>
+      </div>
+    </form>
+  </div>
+</section>
+
+<!-- ================= MY PRODUCTS ================= -->
+<section id="tab-products" class="tab-panel" role="tabpanel">
+  <div class="card" style="padding:16px 18px;">
+    <h2 class="section-title" style="margin-bottom:8px;">My products</h2>
+    <div class="toolbar">
+      <input type="text" id="searchBox" placeholder="🔍 Search products…" aria-label="Search products">
+      <select id="catFilter" aria-label="Filter by category"><option value="">All categories</option></select>
+      <select id="sortSelect" aria-label="Sort products">
+        <option value="deal">Best deal first</option>
+        <option value="name">Name A–Z</option>
+        <option value="date">Newest first</option>
+      </select>
+      <button class="btn btn-danger btn-small" id="clearAllBtn">🗑 Clear all</button>
+    </div>
+    <div id="productList" class="product-grid" aria-live="polite"></div>
+  </div>
+</section>
+
+<!-- ================= COMPARE ================= -->
+<section id="tab-compare" class="tab-panel" role="tabpanel">
+  <div class="card">
+    <h2 class="section-title">Compare deals by category</h2>
+    <div id="compareArea" aria-live="polite"></div>
+  </div>
+</section>
+
+<!-- ================= TOOLS ================= -->
+<section id="tab-tools" class="tab-panel" role="tabpanel">
+  <div class="card">
+    <h2 class="section-title">⚖️ Unit converter</h2>
+    <div class="converter">
+      <div>
+        <label for="convFrom">From</label>
+        <div class="row">
+          <div class="field"><input type="number" id="convValue" value="1" step="any" inputmode="decimal" aria-label="Value to convert"></div>
+          <div class="field">
+            <select id="convFromUnit" aria-label="From unit">
+              <option value="g">g</option><option value="kg">kg</option>
+              <option value="oz">oz</option><option value="lb">lb</option>
+              <option value="ml">ml</option><option value="L" selected>L</option>
+              <option value="floz">fl oz</option><option value="cup">cup</option><option value="tbsp">tbsp</option>
+            </select>
+          </div>
+        </div>
+      </div>
+      <div>
+        <label for="convToUnit">To</label>
+        <div class="row">
+          <div class="field"></div>
+          <div class="field">
+            <select id="convToUnit" aria-label="To unit">
+              <option value="g" selected>g</option><option value="kg">kg</option>
+              <option value="oz">oz</option><option value="lb">lb</option>
+              <option value="ml">ml</option><option value="L">L</option>
+              <option value="floz">fl oz</option><option value="cup">cup</option><option value="tbsp">tbsp</option>
+            </select>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div style="text-align:center; margin:10px 0;">
+      <button class="btn btn-secondary btn-small swap-btn" id="swapBtn" type="button">⇅ Swap</button>
+    </div>
+    <div class="conv-result" id="convResult" aria-live="polite">—</div>
+    <p class="hint" style="text-align:center;" id="convNote">Weight and volume units convert separately.</p>
+  </div>
+
+  <div class="card">
+    <h2 class="section-title">🥛 Kg ↔ Litre converter (liquids)</h2>
+    <label for="liquidSelect">Liquid</label>
+    <select id="liquidSelect" aria-label="Liquid preset"></select>
+    <div id="customDensityWrap" style="display:none; margin-top:10px;">
+      <label for="customDensity">Custom density (kg per litre)</label>
+      <input type="number" id="customDensity" step="0.01" min="0.01" placeholder="e.g. 1.10" value="1.00">
+    </div>
+    <div class="converter" style="margin-top:12px;">
+      <div>
+        <label for="klValue">Value</label>
+        <div class="row">
+          <div class="field"><input type="number" id="klValue" value="1" step="any" inputmode="decimal" aria-label="Value"></div>
+          <div class="field">
+            <select id="klDirection" aria-label="Conversion direction">
+              <option value="kgl">kg → litres</option>
+              <option value="lgk">litres → kg</option>
+            </select>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="conv-result" id="klResult" aria-live="polite" style="margin-top:12px;">—</div>
+  </div>
+</section>
+
+<!-- ================= SETTINGS ================= -->
+<section id="tab-settings" class="tab-panel" role="tabpanel">
+  <div class="card">
+    <h2 class="section-title">💱 Currency</h2>
+    <label for="currencySelect">Currency symbol</label>
+    <select id="currencySelect">
+      <option value="S$" selected>S$ (Singapore Dollar)</option>
+      <option value="$">$ (US Dollar)</option>
+      <option value="€">€ (Euro)</option>
+      <option value="£">£ (Pound)</option>
+      <option value="¥">¥ (Yen)</option>
+      <option value="₹">₹ (Rupee)</option>
+      <option value="A$">A$ (Australian $)</option>
+      <option value="C$">C$ (Canadian $)</option>
+      <option value="custom">Custom…</option>
+    </select>
+    <div id="customCurrencyWrap" style="display:none; margin-top:10px;">
+      <label for="customCurrency">Custom symbol</label>
+      <input type="text" id="customCurrency" maxlength="4" placeholder="e.g. RM">
+    </div>
+  </div>
+
+  <div class="card">
+    <h2 class="section-title">🌍 Base-currency comparison <span class="hint" style="font-weight:400;">(optional)</span></h2>
+    <p class="hint">Enter <strong>manual</strong> exchange rates (how many units of each currency per 1 of your base currency). Rates are stored on this device only — please keep them up to date yourself.</p>
+    <div class="settings-row" style="margin-top:10px;">
+      <div class="field">
+        <label for="baseCurrency">My base currency</label>
+        <select id="baseCurrency">
+          <option value="">— Not enabled —</option>
+          <option value="SGD">SGD S$</option>
+          <option value="USD">USD $</option><option value="EUR">EUR €</option>
+          <option value="GBP">GBP £</option><option value="AUD">AUD A$</option>
+          <option value="CAD">CAD C$</option><option value="JPY">JPY ¥</option>
+          <option value="INR">INR ₹</option>
+        </select>
+      </div>
+    </div>
+    <div id="ratesArea"></div>
+    <div class="switch">
+      <input type="checkbox" id="showConverted" aria-label="Show converted prices on product cards">
+      <label for="showConverted" style="margin:0;">Show converted price on product cards</label>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2 class="section-title">📤 Share your list with family</h2>
+    <p class="hint">Export your product list as a file and send it (AirDrop, email, messaging). Others can import it here.</p>
+    <div class="row" style="margin-top:12px;">
+      <button class="btn btn-secondary" id="exportBtn" style="flex:1;">⬇️ Export list (.json)</button>
+      <button class="btn btn-secondary" id="importBtn" style="flex:1;" onclick="document.getElementById('importFile').click()">⬆️ Import list</button>
+      <input type="file" id="importFile" accept=".json,application/json" style="display:none;">
+    </div>
+    <p class="error-msg" id="importMsg" role="alert"></p>
+  </div>
+</section>
+
+</main>
+
+<div id="toast" role="status"></div>
+
+<script>
+"use strict";
+/* =====================================================================
+   PennyWise — grocery unit price calculator
+   Single-file vanilla JS app. Storage keys: unitprice.products / .settings
+   ===================================================================== */
+
+/* ---------------- Unit conversion constants (exact) ---------------- */
+const GRAMS = { g:1, kg:1000, oz:28.349523125, lb:453.59237 };            // → grams
+const ML    = { ml:1, L:1000, floz:29.5735295625, cup:236.5882365, tbsp:14.78676478125 }; // → ml
+const WEIGHT_UNITS = ["g","kg","oz","lb"];
+const VOLUME_UNITS = ["ml","L","floz","cup","tbsp"];
+const UNIT_LABEL = {g:"g",kg:"kg",oz:"oz",lb:"lb",ml:"ml",L:"L",floz:"fl oz",cup:"cup",tbsp:"tbsp",item:"item"};
+
+/* ---------------- Liquid densities (kg per litre) ---------------- */
+const LIQUIDS = [
+  {name:"Water", d:1.00}, {name:"Whole milk", d:1.03}, {name:"Cooking oil", d:0.92},
+  {name:"Olive oil", d:0.91}, {name:"Honey", d:1.42}, {name:"Maple syrup", d:1.33},
+  {name:"Flour (packed)", d:0.53}, {name:"Granulated sugar", d:0.85},
+  {name:"Uncooked rice", d:0.85}, {name:"Vinegar", d:1.01}, {name:"Fruit juice", d:1.05},
+  {name:"Liquid detergent", d:1.03}, {name:"Liquid soap", d:1.02},
+  {name:"Custom…", d:null}
+];
+
+/* ---------------- Category keyword suggestions ---------------- */
+const CATEGORY_RULES = [
+  [/\b(milk|cheese|yogurt|yoghurt|butter|cream|egg)\b/i, "Dairy"],
+  [/\b(oil|oils|vinegar|dressing|mayo|canola|sunflower|olive|rapeseed|vegetable oil)\b/i, "Oils & Vinegars"],
+  [/\b(bread|bagel|bun|roll|cake|muffin)\b/i, "Bakery"],
+  [/\b(rice|pasta|spaghetti|noodle|flour|sugar|salt|cereal|oat|bean|lentil|can|tin)\b/i, "Pantry"],
+  [/\b(apple|banana|orange|fruit|vegetable|veg|tomato|lettuce|onion|potato|carrot|berry|grape)\b/i, "Fresh Produce"],
+  [/\b(chicken|beef|pork|lamb|bacon|ham|sausage|meat)\b/i, "Meat & Seafood"],
+  [/\b(fish|salmon|tuna|shrimp|prawn|cod|seafood)\b/i, "Meat & Seafood"],
+  [/\b(soap|shampoo|detergent|bleach|tissue|diaper|napkin|cleaner)\b/i, "Household"],
+  [/\b(soda|cola|juice|water|tea|coffee|beer|wine)\b/i, "Beverages"],
+  [/\b(frozen|ice cream|gelato)\b/i, "Frozen Foods"],
+  [/\b(chip|crisps|cracker|cookie|biscuit|chocolate|snack|candy|sweet)\b/i, "Snacks & Sweets"],
+  [/\b(jam|honey|sauce|ketchup|mustard|pickle|paste)\b/i, "Condiments"],
+];
+function suggestCategory(name){
+  for (const [re,cat] of CATEGORY_RULES) if (re.test(name)) return cat;
+  return "";
+}
+
+/* ---------------- State & storage ---------------- */
+const LS_PRODUCTS = "unitprice.products";
+const LS_SETTINGS = "unitprice.settings";
+let products = load(JSON.parse(localStorage.getItem(LS_PRODUCTS) || "[]"));
+let settings = Object.assign(
+  { currency:"S$", baseCurrency:"", rates:{}, showConverted:false },
+  JSON.parse(localStorage.getItem(LS_SETTINGS) || "{}")
+);
+function saveProducts(){ localStorage.setItem(LS_PRODUCTS, JSON.stringify(products)); }
+function saveSettings(){ localStorage.setItem(LS_SETTINGS, JSON.stringify(settings)); }
+// Sanitize loaded products (guard against corrupt storage)
+function load(arr){ return Array.isArray(arr) ? arr.filter(p => p && typeof p === "object" && typeof p.price === "number") : []; }
+
+/* ---------------- Unit price engine ---------------- */
+function dimensionOf(unit){
+  if (WEIGHT_UNITS.includes(unit)) return "weight";
+  if (VOLUME_UNITS.includes(unit)) return "volume";
+  return "count";
+}
+/**
+ * Compute canonical + display unit price for a product.
+ * Returns { dimension, totalQty, totalUnit, canonical, canonicalLabel,
+ *           pricePerDisplay, displayUnit, displayLabel }
+ * canonical = price per kg / per L / per item (for like-for-like comparison).
+ */
+function computeUnitPrice(p){
+  const count = Math.max(1, Number(p.count) || 1);
+  const amount = Number(p.perItemAmount) || 0;
+  const price = Number(p.price) || 0;
+  const dim = dimensionOf(p.perItemUnit);
+
+  if (dim === "count"){
+    const totalItems = count; // countable: total = number of items
+    return {
+      dimension:"count", totalQty: totalItems, totalUnit: totalItems === 1 ? "item" : "items",
+      canonical: totalItems > 0 ? price / totalItems : 0,
+      canonicalLabel: "per item",
+      pricePerDisplay: totalItems > 0 ? price / totalItems : 0,
+      displayUnit:"item", displayLabel:"per item",
+      perLConverted: 0, density: 0
+    };
+  }
+  const factor = dim === "weight" ? GRAMS : ML;
+  const unitAmount = amount * factor[p.perItemUnit];          // metric amount per item
+  const totalMetric = unitAmount * count;                     // grams or ml total
+  const bigUnit = dim === "weight" ? 1000 : 1000;             // kg or L in base unit
+  const bigUnitName = dim === "weight" ? "kg" : "L";
+  const canonical = totalMetric > 0 ? price / (totalMetric / bigUnit) : 0; // per kg or per L
+
+  // Optional liquid conversion: a weight product with a density (e.g. detergent
+  // sold in kg) gets an equivalent price per litre: kg ÷ density = litres.
+  const density = Number(p.density) || 0;
+  const perLConverted = (dim === "weight" && density > 0 && totalMetric > 0)
+    ? price / ((totalMetric / 1000) / density)
+    : 0;
+
+  // Display unit choice: prefer the stored choice, else auto-suggest.
+  // Weight products with a liquid density can also display per L / per 100 ml
+  // (converted: kg ÷ density = litres).
+  const du = p.displayUnit || suggestDisplayUnit(totalMetric, dim);
+  let pricePerDisplay;
+  if (dim === "weight" && density > 0 && (du === "L" || du === "100ml")){
+    const litresEq = (totalMetric / 1000) / density; // equivalent litres
+    pricePerDisplay = du === "L" ? price / litresEq : price / litresEq / 10;
+  } else {
+    pricePerDisplay = unitPriceForDisplay(price, totalMetric, du, dim);
+  }
+  let displayLabel = displayLabelFor(du, dim);
+  if (dim === "weight" && density > 0 && (du === "L" || du === "100ml")){
+    displayLabel = du === "L" ? "per L (converted)" : "per 100 ml (converted)";
+  }
+  return {
+    dimension: dim, totalQty: totalMetric, totalUnit: bigUnitName,
+    canonical, canonicalLabel: "per " + bigUnitName,
+    pricePerDisplay, displayUnit: du, displayLabel,
+    perLConverted, density
+  };
+}
+/** Comparison helper: which group does this product compete in, and at what
+ *  comparable price? Weight products with a liquid density join the "volume"
+ *  (per-litre) comparison via kg→L conversion; others compete in their own
+ *  dimension group. */
+function compareInfo(p){
+  const info = computeUnitPrice(p);
+  if (info.dimension === "weight" && info.perLConverted > 0){
+    return { group: "volume", price: info.perLConverted, converted: true, info };
+  }
+  return { group: info.dimension, price: info.canonical, converted: false, info };
+}
+function suggestDisplayUnit(totalMetric, dim){
+  if (dim === "weight") return totalMetric < 500 ? "100g" : "kg";
+  return totalMetric < 750 ? "100ml" : "L";
+}
+function unitPriceForDisplay(price, totalMetric, du, dim){
+  if (totalMetric <= 0) return 0;
+  const perBase = price / (totalMetric / 1000); // per kg or per L
+  switch (du){
+    case "kg": case "L":  return perBase;
+    case "100g": case "100ml": return perBase / 10;
+    case "lb": return perBase * 0.45359237;
+    case "oz": return perBase * 0.028349523125;
+    case "floz": return perBase * 0.0295735295625; // per L → per fl oz
+    default: return perBase;
+  }
+}
+function displayOptionsFor(dim){
+  if (dim === "weight") return [["kg","per kg"],["100g","per 100 g"],["lb","per lb"],["oz","per oz"]];
+  if (dim === "volume") return [["L","per L"],["100ml","per 100 ml"],["floz","per fl oz"]];
+  return [["item","per item"]];
+}
+/** Display-unit options for a computed product: weight products that carry a
+ *  liquid density also get litre options (kg → L conversion). */
+function displayOptionsForProduct(info){
+  if (info.dimension === "weight" && info.density > 0){
+    return displayOptionsFor("weight").concat([["L","per L (converted)"],["100ml","per 100 ml (converted)"]]);
+  }
+  return displayOptionsFor(info.dimension);
+}
+function displayLabelFor(du, dim){
+  const opt = displayOptionsFor(dim).find(o => o[0] === du);
+  return opt ? opt[1] : ("per " + du);
+}
+
+/* ---------------- Formatting ---------------- */
+function fmtCurrency(v){
+  if (!isFinite(v)) return "—";
+  const abs = Math.abs(v);
+  let decimals = 2;
+  if (abs > 0 && abs < 0.1) decimals = 4;
+  else if (abs < 1) decimals = 3;
+  const s = v.toLocaleString(undefined, {minimumFractionDigits:decimals, maximumFractionDigits:decimals});
+  return settings.currency + s;
+}
+function fmtQty(grams, dim){
+  if (dim === "count") return null;
+  const isWeight = dim === "weight";
+  if (grams >= 1000){
+    const v = grams / 1000;
+    return (Number(v.toFixed(3)) + " " + (isWeight ? "kg" : "L"));
+  }
+  const v = grams >= 100 ? Math.round(grams) : Number(grams.toFixed(1));
+  return v + " " + (isWeight ? "g" : "ml");
+}
+
+/* ---------------- Tabs ---------------- */
+const tabButtons = document.querySelectorAll("nav.tabs button");
+tabButtons.forEach(btn => btn.addEventListener("click", () => {
+  tabButtons.forEach(b => { b.classList.toggle("active", b === btn); b.setAttribute("aria-selected", b === btn); });
+  document.querySelectorAll(".tab-panel").forEach(p => p.classList.remove("visible"));
+  document.getElementById("tab-" + btn.dataset.tab).classList.add("visible");
+  window.scrollTo({top:0, behavior:"smooth"});
+  if (btn.dataset.tab === "products") renderProducts();
+  if (btn.dataset.tab === "compare") renderCompare();
+}));
+
+/* ---------------- Toast ---------------- */
+let toastTimer;
+function toast(msg){
+  const t = document.getElementById("toast");
+  t.textContent = msg; t.classList.add("show");
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => t.classList.remove("show"), 2600);
+}
+
+/* ---------------- Add-product form ---------------- */
+const $ = id => document.getElementById(id);
+let saleType = "single";
+
+$("btnSingle").addEventListener("click", () => setSaleType("single"));
+$("btnBundle").addEventListener("click", () => setSaleType("bundle"));
+function setSaleType(t){
+  saleType = t;
+  $("btnSingle").classList.toggle("selected", t === "single");
+  $("btnBundle").classList.toggle("selected", t === "bundle");
+  $("bundleCountField").style.display = t === "bundle" ? "" : "none";
+  $("priceLabel").textContent = "Shelf price (" + settings.currency + ")";
+  $("priceHint").textContent = t === "bundle"
+    ? "The full bundle/promo price for the whole pack."
+    : "The price shown on the label.";
+  updatePreview();
+}
+
+/* Category suggestion tracking:
+   - If the category was auto-suggested by the app, keep updating it as the
+     name changes (and clear it if the new name suggests nothing).
+   - If the user typed the category themselves, never overwrite it. */
+let categoryManual = false; // user hand-typed the category
+let lastAutoCat = "";       // last category the app suggested
+function resuggestCategory(){
+  const field = $("pCategory");
+  const cur = field.value.trim();
+  const showingAuto = cur !== "" && cur === lastAutoCat;
+  if (categoryManual && !showingAuto) return; // respect the user's own choice
+  const s = suggestCategory($("pName").value.trim());
+  if (s){ field.value = s; lastAutoCat = s; }
+  else if (showingAuto){ field.value = ""; lastAutoCat = ""; } // remove stale suggestion
+}
+function resetCategoryTracking(){ categoryManual = false; lastAutoCat = ""; }
+
+$("pName").addEventListener("input", () => { resuggestCategory(); updatePreview(); });
+["pPrice","pCount","pAmount","pUnit"].forEach(id => $(id).addEventListener("input", updatePreview));
+$("pCategory").addEventListener("input", () => { categoryManual = true; updatePreview(); });
+$("pCategory").addEventListener("change", () => { categoryManual = true; });
+$("pUnit").addEventListener("change", () => {
+  // Switch default amount placeholder hints
+  const u = $("pUnit").value;
+  const ph = {g:"e.g. 500",kg:"e.g. 1",oz:"e.g. 16",lb:"e.g. 1",ml:"e.g. 330",L:"e.g. 2",floz:"e.g. 12",cup:"e.g. 1",tbsp:"e.g. 1",item:"e.g. 1"};
+  $("pAmount").placeholder = ph[u] || "";
+  if (u === "item" && !$("pCount").value) $("pCount").value = "1";
+  updateDensityVisibility(); // liquid density only makes sense for weight units
+  updatePreview();
+});
+
+/* ------- Optional liquid density (kg ↔ L comparison for weight-sold liquids) ------- */
+function initDensitySelect(){
+  const sel = $("pDensity");
+  LIQUIDS.forEach((l,i) => {
+    if (l.d) sel.insertAdjacentHTML("beforeend",
+      '<option value="' + i + '">' + esc(l.name) + " (" + l.d.toFixed(2) + " kg/L)</option>");
+  });
+  sel.insertAdjacentHTML("beforeend", '<option value="custom">Custom density…</option>');
+  sel.addEventListener("change", () => {
+    $("pDensityCustomWrap").style.display = sel.value === "custom" ? "" : "none";
+    updatePreview();
+  });
+  $("pDensityCustom").addEventListener("input", updatePreview);
+}
+function updateDensityVisibility(){
+  $("densityRow").style.display = WEIGHT_UNITS.includes($("pUnit").value) ? "" : "none";
+}
+function getFormDensity(){
+  const v = $("pDensity").value;
+  if (!v) return null;
+  if (v === "custom"){
+    const d = parseFloat($("pDensityCustom").value);
+    return isFinite(d) && d > 0 ? d : null;
+  }
+  const l = LIQUIDS[+v];
+  return l && l.d ? l.d : null;
+}
+function setDensityField(d){
+  const sel = $("pDensity");
+  sel.value = ""; $("pDensityCustomWrap").style.display = "none"; $("pDensityCustom").value = "";
+  if (d){
+    const i = LIQUIDS.findIndex(l => l.d === d);
+    if (i >= 0) sel.value = String(i);
+    else { sel.value = "custom"; $("pDensityCustomWrap").style.display = ""; $("pDensityCustom").value = d; }
+  }
+  updateDensityVisibility();
+}
+
+function readForm(){
+  return {
+    name: $("pName").value.trim(),
+    category: $("pCategory").value.trim() || "General",
+    price: parseFloat($("pPrice").value),
+    count: saleType === "bundle" ? parseInt($("pCount").value, 10) || 1 : 1,
+    perItemAmount: parseFloat($("pAmount").value),
+    perItemUnit: $("pUnit").value,
+    density: getFormDensity(),
+    note: $("pNote").value.trim(),
+    saleType,
+    displayUnit: null
+  };
+}
+
+function updatePreview(){
+  const f = readForm();
+  const errEl = $("addError");
+  const valEl = $("previewValue");
+  const detEl = $("previewDetail");
+  if (!isFinite(f.price) || f.price <= 0 || !isFinite(f.perItemAmount) || f.perItemAmount <= 0){
+    valEl.textContent = "—"; detEl.textContent = "";
+    return;
+  }
+  const info = computeUnitPrice(f);
+  valEl.textContent = fmtCurrency(info.pricePerDisplay);
+  if (info.dimension === "count"){
+    detEl.textContent = info.displayLabel + "  ·  " + info.totalQty + (info.totalQty === 1 ? " item" : " items");
+  } else {
+    detEl.textContent = info.displayLabel + "  ·  total " + fmtQty(info.totalQty, info.dimension);
+  }
+}
+
+$("addForm").addEventListener("submit", e => {
+  e.preventDefault();
+  const f = readForm();
+  const errEl = $("addError");
+  errEl.textContent = "";
+  if (!f.name){ errEl.textContent = "Please enter a product name."; $("pName").classList.add("invalid"); return; }
+  $("pName").classList.remove("invalid");
+  if (!isFinite(f.price) || f.price <= 0){ errEl.textContent = "Please enter a shelf price greater than 0."; $("pPrice").classList.add("invalid"); return; }
+  $("pPrice").classList.remove("invalid");
+  if (!isFinite(f.perItemAmount) || f.perItemAmount <= 0){ errEl.textContent = "Please enter the amount per item (greater than 0)."; $("pAmount").classList.add("invalid"); return; }
+  $("pAmount").classList.remove("invalid");
+
+  if (editingId){
+    // Update the product being edited (keeps its id & added date)
+    const idx = products.findIndex(p => p.id === editingId);
+    if (idx >= 0) products[idx] = Object.assign({}, products[idx], f);
+    editingId = null;
+    toast("✅ Updated \"" + f.name + "\"!");
+  } else {
+    products.push(Object.assign({ id: Date.now() + "" + Math.floor(Math.random()*1e4), addedAt: Date.now() }, f));
+    toast("✅ \"" + f.name + "\" saved!");
+  }
+  saveProducts();
+  $("addForm").reset();
+  $("pCount").value = "1";
+  $("pUnit").value = "item";
+  resetCategoryTracking();
+  setDensityField(null);
+  updatePreview();
+});
+$("resetBtn").addEventListener("click", () => setTimeout(() => {
+  resetCategoryTracking(); // form was cleared — start category suggestions fresh
+  setDensityField(null);
+  updatePreview(); $("addError").textContent="";
+}, 0));
+
+/* ---------------- Product list rendering ---------------- */
+const CATEGORY_COLORS = {};
+const PALETTE = [["#eef2ff","#4356c2"],["#fff0e6","#c25e1e"],["#e6f7ee","#1f8a50"],["#fdeaea","#b03a3a"],["#fdf3d7","#8a6d0f"],["#e8f4fd","#1e6fa8"],["#f3e8fd","#7a3ab0"]];
+function chipStyle(cat){
+  if (!CATEGORY_COLORS[cat]){
+    const i = Object.keys(CATEGORY_COLORS).length % PALETTE.length;
+    CATEGORY_COLORS[cat] = PALETTE[i];
+  }
+  const [bg,fg] = CATEGORY_COLORS[cat];
+  return "background:" + bg + ";color:" + fg + ";";
+}
+
+function bestDealIds(){
+  // Lowest comparable unit price per category (weight liquids with density
+  // compete with litre-sold products via kg→L conversion)
+  const groups = {};
+  products.forEach(p => {
+    const ci = compareInfo(p);
+    const key = p.category + "|" + ci.group;
+    (groups[key] = groups[key] || []).push({id:p.id, c:ci.price});
+  });
+  const best = new Set();
+  Object.values(groups).forEach(list => {
+    if (list.length < 2) return;
+    const min = Math.min(...list.map(x => x.c));
+    if (min > 0) list.filter(x => x.c === min).forEach(x => best.add(x.id));
+  });
+  return best;
+}
+
+function productCard(p, isBest){
+  const info = computeUnitPrice(p);
+  const div = document.createElement("div");
+  div.className = "pcard" + (isBest ? " best" : "");
+  let html = "";
+  if (isBest) html += '<span class="best-badge">🏆 BEST DEAL</span>';
+  html += '<div class="p-name">' + esc(p.name) + "</div>";
+  html += '<span class="chip" style="' + chipStyle(p.category) + '">' + esc(p.category) + "</span>";
+  html += '<div class="shelf">Shelf price: <strong>' + fmtCurrency(p.price) + "</strong>" +
+          (p.saleType === "bundle" ? " · bundle of " + p.count : "") + "</div>";
+  html += '<div class="unitprice">' + fmtCurrency(info.pricePerDisplay) +
+          " <small>" + esc(info.displayLabel) + "</small></div>";
+  if (info.dimension === "count"){
+    html += '<div class="total-qty">Total: ' + info.totalQty + (info.totalQty === 1 ? " item" : " items") +
+            "  ·  " + fmtCurrency(info.canonical) + " per item</div>";
+  } else {
+    html += '<div class="total-qty">Total: ' + fmtQty(info.totalQty, info.dimension) +
+            "  ·  " + fmtCurrency(info.canonical) + " per " + info.canonicalLabel.replace("per ","") + "</div>";
+    if (info.perLConverted > 0){
+      html += '<div class="total-qty" style="color:#4356c2;font-weight:600;">↔ ≈ ' + fmtCurrency(info.perLConverted) +
+              ' per L equivalent <span style="font-weight:400;">(density ' + info.density + " kg/L)</span></div>";
+    }
+  }
+  // Display-unit override selector (liquid units included for density-converted products)
+  const opts = displayOptionsForProduct(info);
+  if (opts.length > 1){
+    html += '<div style="margin-top:8px;"><select data-role="du" data-id="' + p.id + '" aria-label="Display unit" style="width:auto;padding:6px 10px;font-size:.9rem;">';
+    opts.forEach(o => {
+      html += '<option value="' + o[0] + '"' + (o[0] === info.displayUnit ? " selected" : "") + ">" + o[1] + "</option>";
+    });
+    html += "</select></div>";
+  }
+  if (settings.showConverted && settings.baseCurrency && settings.rates){
+    // rates[X] = how many units of X per 1 base currency, e.g. 1 USD = 0.79 GBP
+    const lines = Object.entries(settings.rates).map(([cur, r]) => {
+      r = Number(r);
+      return (isFinite(r) && r > 0) ? "≈ " + fmtCurrency(p.price * r) + " " + cur : "";
+    }).filter(Boolean);
+    if (lines.length){
+      html += '<div class="converted">🌍 ' + lines.join(" &nbsp;·&nbsp; ") + " <span style=\"font-weight:400;color:var(--ink-soft);\">(base: " + settings.baseCurrency + ")</span></div>";
+    }
+  }
+  if (p.note) html += '<div class="note">📝 ' + esc(p.note) + "</div>";
+  html += '<div class="actions">' +
+          '<button class="btn btn-secondary btn-small" data-act="edit" data-id="' + p.id + '">✏️ Edit</button>' +
+          '<button class="btn btn-danger btn-small" data-act="del" data-id="' + p.id + '">🗑 Delete</button></div>';
+  div.innerHTML = html;
+  return div;
+}
+function esc(s){ return String(s == null ? "" : s).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c])); }
+
+function renderProducts(){
+  const list = $("productList");
+  const q = $("searchBox").value.trim().toLowerCase();
+  const cat = $("catFilter").value;
+  const sort = $("sortSelect").value;
+  const best = bestDealIds();
+
+  let items = products.filter(p =>
+    (!q || p.name.toLowerCase().includes(q) || (p.category||"").toLowerCase().includes(q)) &&
+    (!cat || p.category === cat)
+  );
+  items.sort((a,b) => {
+    if (sort === "name") return a.name.localeCompare(b.name);
+    if (sort === "date") return (b.addedAt||0) - (a.addedAt||0);
+    // deal: group by category, cheapest canonical first inside category
+    const ca = a.category||"General", cb = b.category||"General";
+    if (ca !== cb) return ca.localeCompare(cb);
+    return computeUnitPrice(a).canonical - computeUnitPrice(b).canonical;
+  });
+
+  list.innerHTML = "";
+  // refresh category filter options (only when the set of categories changes)
+  const sel = $("catFilter"); const cur = sel.value;
+  const cats = [...new Set(products.map(p => p.category || "General"))].sort();
+  const key = cats.join("|");
+  if (sel.dataset.key !== key){
+    sel.dataset.key = key;
+    sel.innerHTML = '<option value="">All categories</option>' + cats.map(c => '<option value="' + esc(c) + '"' + (c===cur?" selected":"") + ">" + esc(c) + "</option>").join("");
+  }
+
+  if (!products.length){
+    list.innerHTML = emptyState("🛒", "No products yet", "Add your first product in the Add tab to start finding the best deals!");
+    return;
+  }
+  if (!items.length){
+    list.innerHTML = emptyState("🔍", "Nothing matches", "Try a different search or filter.");
+    return;
+  }
+  items.forEach(p => list.appendChild(productCard(p, best.has(p.id))));
+}
+function emptyState(emoji, title, msg){
+  return '<div class="empty" style="grid-column:1/-1;"><span class="emoji">' + emoji + "</span><strong>" + title + "</strong><p>" + msg + "</p></div>";
+}
+
+// Event delegation for cards (edit/delete/display-unit)
+document.addEventListener("click", e => {
+  const btn = e.target.closest("button[data-act]");
+  if (!btn) return;
+  const id = btn.dataset.id;
+  const idx = products.findIndex(p => p.id === id);
+  if (idx < 0) return;
+  if (btn.dataset.act === "del"){
+    if (confirm('Delete "' + products[idx].name + '"?')){
+      products.splice(idx, 1); saveProducts(); renderProducts(); renderCompare(); toast("Deleted.");
+    }
+  } else if (btn.dataset.act === "edit"){
+    loadIntoForm(products[idx]);
+  }
+});
+document.addEventListener("change", e => {
+  const sel = e.target.closest('select[data-role="du"]');
+  if (sel){
+    const p = products.find(x => x.id === sel.dataset.id);
+    if (p){ p.displayUnit = sel.value; saveProducts(); renderProducts(); }
+  }
+});
+
+let editingId = null;
+function loadIntoForm(p){
+  switchTab("add");
+  $("pName").value = p.name; $("pCategory").value = p.category;
+  $("pPrice").value = p.price; $("pCount").value = p.count;
+  $("pAmount").value = p.perItemAmount; $("pUnit").value = p.perItemUnit;
+  $("pNote").value = p.note || "";
+  setSaleType(p.saleType === "bundle" ? "bundle" : "single");
+  resetCategoryTracking(); // renaming while editing will re-suggest the category
+  setDensityField(p.density || null);
+  editingId = p.id; // next Save updates this product instead of adding a new one
+  toast("Editing \"" + p.name + "\" — press Save to update.");
+}
+
+function switchTab(name){
+  const btn = document.querySelector('nav.tabs button[data-tab="' + name + '"]');
+  if (btn) btn.click();
+}
+
+["searchBox","catFilter","sortSelect"].forEach(id => $(id).addEventListener("input", renderProducts));
+$("clearAllBtn").addEventListener("click", () => {
+  if (!products.length) return;
+  if (confirm("Delete ALL saved products? This cannot be undone.")){
+    products = []; saveProducts(); renderProducts(); renderCompare(); toast("All products cleared.");
+  }
+});
+
+/* ---------------- Compare view ---------------- */
+function renderCompare(){
+  const area = $("compareArea");
+  area.innerHTML = "";
+  if (!products.length){
+    area.innerHTML = emptyState("⚖️", "Nothing to compare yet", "Save products in the Add tab and they'll appear here grouped by category.");
+    return;
+  }
+  const byCat = {};
+  products.forEach(p => {
+    const c = p.category || "General";
+    (byCat[c] = byCat[c] || []).push(p);
+  });
+  Object.keys(byCat).sort().forEach(cat => {
+    const items = byCat[cat];
+    const infos = items.map(p => ({p, info: computeUnitPrice(p), ci: compareInfo(p)}));
+    // best within comparable groups (weight liquids with density compete per litre)
+    const dims = {};
+    infos.forEach(x => (dims[x.ci.group] = dims[x.ci.group] || []).push(x));
+    const bestIds = new Set();
+    Object.values(dims).forEach(g => {
+      if (g.length < 2) return;
+      const min = Math.min(...g.map(x => x.ci.price));
+      if (min > 0) g.filter(x => x.ci.price === min).forEach(x => bestIds.add(x.p.id));
+    });
+    infos.sort((a,b) => a.ci.price - b.ci.price);
+
+    const group = document.createElement("div");
+    group.className = "cat-group";
+    let html = "<h3>" + esc(cat) + ' <span class="count-pill">' + items.length + (items.length === 1 ? " item" : " items") + "</span></h3>";
+    group.innerHTML = html;
+    const grid = document.createElement("div");
+    grid.className = "compare-grid";
+    infos.forEach(x => {
+      const c = document.createElement("div");
+      c.className = "ccard" + (bestIds.has(x.p.id) ? " best" : "");
+      const isBest = bestIds.has(x.p.id);
+      c.innerHTML =
+        '<div class="cn">' + esc(x.p.name) + (isBest ? ' <span class="best-flag">🏆 Best deal</span>' : "") + "</div>" +
+        '<div class="cp">' + fmtCurrency(x.p.price) + "</div>" +
+        '<div class="cm">' + (x.p.saleType === "bundle" ? "Bundle of " + x.p.count + " · " : "") +
+          (x.info.dimension === "count"
+            ? x.info.totalQty + (x.info.totalQty === 1 ? " item" : " items")
+            : fmtQty(x.info.totalQty, x.info.dimension)) + "</div>" +
+        '<div class="cm" style="margin-top:6px;font-weight:700;color:var(--ink);">' +
+          fmtCurrency(x.info.pricePerDisplay) + " " + esc(x.info.displayLabel) +
+          ' <span style="font-weight:400;color:var(--ink-soft);">(' + fmtCurrency(x.info.canonical) + " " + esc(x.info.canonicalLabel) + ")</span></div>" +
+        (x.ci.converted
+          ? '<div class="cm" style="color:#4356c2;font-weight:700;">↔ compared per litre via density: ' +
+            fmtCurrency(x.ci.price) + " per L <span style=\"font-weight:400;\">(density " + Number(x.p.density) + " kg/L)</span></div>"
+          : "");
+      grid.appendChild(c);
+    });
+    group.appendChild(grid);
+    area.appendChild(group);
+    if (items.length === 1){
+      const hint = document.createElement("p");
+      hint.className = "hint";
+      hint.textContent = "Add another product in this category to compare deals.";
+      area.appendChild(hint);
+    }
+  });
+}
+
+/* ---------------- Tools: unit converter ---------------- */
+const WEIGHT_KEYS = Object.keys(GRAMS), VOLUME_KEYS = Object.keys(ML);
+function convertUnit(){
+  const v = parseFloat($("convValue").value);
+  const from = $("convFromUnit").value, to = $("convToUnit").value;
+  const out = $("convResult"), note = $("convNote");
+  if (!isFinite(v)){ out.textContent = "—"; return; }
+  const fromW = WEIGHT_UNITS.includes(from), toW = WEIGHT_UNITS.includes(to);
+  const fromV = VOLUME_UNITS.includes(from), toV = VOLUME_UNITS.includes(to);
+  if (fromW !== toW || fromV !== toV){
+    out.textContent = "⚠️ Can't convert " + UNIT_LABEL[from] + " (" + (fromW?"weight":"volume") + ") to " + UNIT_LABEL[to] + " (" + (toW?"weight":"volume") + ")";
+    note.textContent = "Weight units convert to weight; volume to volume.";
+    return;
+  }
+  let result;
+  if (fromW) result = v * GRAMS[from] / GRAMS[to];
+  else result = v * ML[from] / ML[to];
+  out.textContent = v.toLocaleString() + " " + UNIT_LABEL[from] + " = " + fmtNum(result) + " " + UNIT_LABEL[to];
+  note.textContent = fromW ? "Weight conversion" : "Volume conversion";
+}
+function fmtNum(v){
+  if (v === 0) return "0";
+  const abs = Math.abs(v);
+  const d = abs >= 1000 ? 1 : abs >= 1 ? 3 : 5;
+  return v.toLocaleString(undefined, {maximumFractionDigits:d});
+}
+["convValue","convFromUnit","convToUnit"].forEach(id => $(id).addEventListener("input", convertUnit));
+$("swapBtn").addEventListener("click", () => {
+  const a = $("convFromUnit").value;
+  $("convFromUnit").value = $("convToUnit").value;
+  $("convToUnit").value = a;
+  convertUnit();
+});
+
+/* ---------------- Tools: kg ↔ litre ---------------- */
+function initLiquids(){
+  const sel = $("liquidSelect");
+  sel.innerHTML = LIQUIDS.map((l,i) => '<option value="' + i + '">' + esc(l.name) + (l.d ? " (density " + l.d.toFixed(2) + " kg/L)" : "") + "</option>").join("");
+  sel.addEventListener("change", () => {
+    const l = LIQUIDS[+sel.value];
+    $("customDensityWrap").style.display = l.d === null ? "" : "none";
+    klConvert();
+  });
+}
+function klConvert(){
+  const l = LIQUIDS[+$("liquidSelect").value] || LIQUIDS[0];
+  let d = l.d;
+  if (d === null) d = parseFloat($("customDensity").value);
+  const v = parseFloat($("klValue").value);
+  const out = $("klResult");
+  if (!isFinite(d) || d <= 0 || !isFinite(v)){ out.textContent = "—"; return; }
+  if ($("klDirection").value === "kgl"){
+    out.textContent = v + " kg " + l.name.toLowerCase() + " ≈ " + fmtNum(v / d) + " L";
+  } else {
+    out.textContent = v + " L " + l.name.toLowerCase() + " ≈ " + fmtNum(v * d) + " kg";
+  }
+}
+["klValue","klDirection","customDensity"].forEach(id => $(id).addEventListener("input", klConvert));
+
+/* ---------------- Settings ---------------- */
+const CURRENCIES = ["SGD","USD","EUR","GBP","AUD","CAD","JPY","INR"];
+function initSettings(){
+  $("currencySelect").value = ["S$","$","€","£","¥","₹","A$","C$"].includes(settings.currency) ? settings.currency : "custom";
+  if (!["S$","$","€","£","¥","₹","A$","C$"].includes(settings.currency)){
+    $("customCurrencyWrap").style.display = "";
+    $("customCurrency").value = settings.currency;
+  }
+  $("currencySelect").addEventListener("change", () => {
+    const v = $("currencySelect").value;
+    if (v === "custom"){ $("customCurrencyWrap").style.display = ""; settings.currency = "RM"; }
+    else { $("customCurrencyWrap").style.display = "none"; settings.currency = v; }
+    saveSettings(); applyCurrency();
+  });
+  $("customCurrency").addEventListener("input", () => {
+    settings.currency = $("customCurrency").value.trim() || "S$";
+    saveSettings(); applyCurrency();
+  });
+  $("baseCurrency").value = settings.baseCurrency || "";
+  $("baseCurrency").addEventListener("change", () => {
+    settings.baseCurrency = $("baseCurrency").value;
+    if (!settings.rates) settings.rates = {};
+    saveSettings(); renderRates(); renderProducts();
+  });
+  $("showConverted").checked = !!settings.showConverted;
+  $("showConverted").addEventListener("change", () => {
+    settings.showConverted = $("showConverted").checked;
+    saveSettings(); renderProducts();
+  });
+  renderRates();
+}
+function renderRates(){
+  const area = $("ratesArea");
+  const base = settings.baseCurrency;
+  if (!base){ area.innerHTML = '<p class="hint" style="margin-top:10px;">Choose a base currency to enter rates.</p>'; return; }
+  const others = CURRENCIES.filter(c => c !== base);
+  area.innerHTML = '<table class="rates-table">' + others.map(c =>
+    "<tr><td><strong>" + c + "</strong></td><td>" + base + " 1 =</td>" +
+    '<td><input type="number" step="0.0001" min="0" data-rate="' + c + '" value="' + (settings.rates[c] != null ? settings.rates[c] : "") + '" placeholder="rate" aria-label="Rate for ' + c + '"></td></tr>'
+  ).join("") + "</table>";
+  area.querySelectorAll("input[data-rate]").forEach(inp => inp.addEventListener("input", () => {
+    const v = parseFloat(inp.value);
+    if (isFinite(v) && v > 0) settings.rates[inp.dataset.rate] = v; else delete settings.rates[inp.dataset.rate];
+    saveSettings(); renderProducts();
+  }));
+}
+function applyCurrency(){
+  $("priceLabel").textContent = "Shelf price (" + settings.currency + ")";
+  renderProducts(); renderCompare(); updatePreview();
+}
+
+/* ---------------- Export / Import ---------------- */
+$("exportBtn").addEventListener("click", () => {
+  const data = { app:"PennyWise", exported: new Date().toISOString(), products, currency: settings.currency };
+  const blob = new Blob([JSON.stringify(data, null, 2)], {type:"application/json"});
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(blob);
+  a.download = "pennywise-list-" + new Date().toISOString().slice(0,10) + ".json";
+  a.click();
+  URL.revokeObjectURL(a.href);
+  toast("List exported 📤");
+});
+$("importFile").addEventListener("change", e => {
+  const file = e.target.files[0];
+  if (!file) return;
+  const msg = $("importMsg");
+  msg.textContent = "";
+  const reader = new FileReader();
+  reader.onload = () => {
+    try {
+      const data = JSON.parse(reader.result);
+      const incoming = Array.isArray(data) ? data : data.products;
+      if (!Array.isArray(incoming)) throw new Error("bad");
+      const clean = incoming.filter(p => p && typeof p === "object" && typeof p.price === "number" && p.name);
+      if (!clean.length) throw new Error("empty");
+      let mode = "replace";
+      if (products.length){
+        const ans = prompt(clean.length + " products found in file.\nType MERGE to add to your current list, or anything else to REPLACE your current list:", "");
+        mode = (ans || "").trim().toUpperCase() === "MERGE" ? "merge" : "replace";
+      }
+      if (mode === "merge"){
+        const existingIds = new Set(products.map(p => p.id));
+        clean.forEach(p => { if (!existingIds.has(p.id)) products.push(p); });
+      } else {
+        products = clean;
+      }
+      products.forEach(p => { if (!p.id) p.id = Date.now() + "" + Math.random(); });
+      saveProducts(); renderProducts(); renderCompare();
+      toast("✅ Imported " + clean.length + " products (" + mode + ")");
+    } catch (err) {
+      msg.textContent = "Sorry, that file doesn't look like a PennyWise list.";
+    }
+    e.target.value = "";
+  };
+  reader.readAsText(file);
+});
+
+/* ---------------- Init ---------------- */
+initLiquids();
+initDensitySelect();
+updateDensityVisibility();
+initSettings();
+setSaleType("single");
+convertUnit();
+klConvert();
+updatePreview();
+</script>
+</body>
+</html>
