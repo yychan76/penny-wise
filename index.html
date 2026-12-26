@@ -277,7 +277,7 @@ input.invalid{border-color:var(--coral);}
         </div>
         <div class="field">
           <label for="pAmount">Amount per item</label>
-          <input type="number" id="pAmount" min="0" step="any" inputmode="decimal" placeholder="e.g. 330">
+          <input type="number" id="pAmount" min="0" step="any" inputmode="decimal" placeholder="e.g. 4 (a pack of 4)">
         </div>
         <div class="field">
           <label for="pUnit">Unit</label>
@@ -774,15 +774,17 @@ $("pName").addEventListener("input", () => { resuggestCategory(); updatePreview(
 ["pPrice","pCount","pAmount","pUnit"].forEach(id => $(id).addEventListener("input", updatePreview));
 $("pCategory").addEventListener("input", () => { categoryManual = true; updatePreview(); });
 $("pCategory").addEventListener("change", () => { categoryManual = true; });
-$("pUnit").addEventListener("change", () => {
-  // Switch default amount placeholder hints
+function updateUnitHints(){
+  // Sync the amount placeholder + related fields with the selected unit.
+  // Called on change AND once at startup (a default set in HTML fires no
+  // change event, so the page would otherwise load with a stale placeholder).
   const u = $("pUnit").value;
   const ph = {g:"e.g. 500",kg:"e.g. 1",oz:"e.g. 16",lb:"e.g. 1",ml:"e.g. 330",L:"e.g. 2",floz:"e.g. 12",cup:"e.g. 1",tbsp:"e.g. 1",item:"e.g. 4 (a pack of 4)"};
   $("pAmount").placeholder = ph[u] || "";
   if (u === "item" && !$("pCount").value) $("pCount").value = "1";
   updateDensityVisibility(); // liquid density only makes sense for weight units
-  updatePreview();
-});
+}
+$("pUnit").addEventListener("change", () => { updateUnitHints(); updatePreview(); });
 
 /* ------- Optional liquid density (kg ↔ L comparison for weight-sold liquids) ------- */
 function initDensitySelect(){
@@ -1331,7 +1333,7 @@ function initPWA(){
 /* ---------------- Init ---------------- */
 initLiquids();
 initDensitySelect();
-updateDensityVisibility();
+updateUnitHints(); // sync placeholder/hints with the default unit on load
 initSettings();
 initPWA();
 setSaleType("single");
