@@ -1,0 +1,25 @@
+{
+  "name": "PennyWise — Grocery Unit Price Calculator",
+  "short_name": "PennyWise",
+  "description": "Know your real unit price — calculate per-kg, per-100g, per-litre and per-item grocery prices and compare the best deals.",
+  "start_url": ".",
+  "scope": ".",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#f6faf7",
+  "theme_color": "#2fb56b",
+  "icons": [
+    {
+      "src": "icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    },
+    {
+      "src": "icon-maskable.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "maskable"
+    }
+  ]
+}

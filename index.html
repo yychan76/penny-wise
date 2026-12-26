@@ -4,6 +4,17 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>PennyWise — Grocery Unit Price Calculator</title>
+
+<!-- PWA -->
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#2fb56b">
+<link rel="icon" type="image/svg+xml" href="icon.svg">
+<link rel="apple-touch-icon" href="icon.svg">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="PennyWise">
+
 <style>
 /* ============================================================
    PennyWise — bright, friendly, readable unit-price calculator
@@ -25,8 +36,16 @@ body{
 }
 header.app-header{
   background:linear-gradient(120deg,var(--green) 0%,#43c37d 60%,#7ed49f 100%);
-  color:#fff; padding:18px 20px 14px; text-align:center;
+  color:#fff; padding:18px 20px 14px; text-align:center; position:relative;
 }
+.install-btn{
+  position:absolute; top:12px; right:12px;
+  background:#fff; color:var(--green-dark); border:none; border-radius:999px;
+  padding:9px 16px; font-size:.9rem; font-weight:700; cursor:pointer;
+  box-shadow:0 2px 8px rgba(0,0,0,.18); min-height:40px;
+}
+.install-btn:hover{filter:brightness(.96);}
+@media (max-width:480px){ .install-btn{padding:8px 12px; font-size:.8rem;} }
 header.app-header h1{font-size:1.6rem; letter-spacing:.3px;}
 header.app-header p{font-size:.95rem; opacity:.95; margin-top:2px;}
 header.app-header .logo{font-size:1.8rem; vertical-align:middle; margin-right:6px;}
@@ -198,6 +217,7 @@ input.invalid{border-color:var(--coral);}
 <body>
 
 <header class="app-header">
+  <button id="installBtn" class="install-btn" style="display:none;">📲 Install app</button>
   <h1><span class="logo">🛒</span>PennyWise</h1>
   <p>Know your real unit price — spot the best grocery deals</p>
 </header>
@@ -1213,11 +1233,44 @@ $("importFile").addEventListener("change", e => {
   reader.readAsText(file);
 });
 
+/* ---------------- PWA: service worker + install prompt ---------------- */
+function initPWA(){
+  const btn = $("installBtn");
+  // Register the service worker only where PWAs are allowed (http/https,
+  // or localhost). Opening the file directly still works — it just skips this.
+  const canSW = "serviceWorker" in navigator &&
+    (location.protocol === "https:" || ["localhost","127.0.0.1"].includes(location.hostname));
+  if (canSW){
+    window.addEventListener("load", () => {
+      navigator.serviceWorker.register("./sw.js").catch(() => {});
+    });
+  }
+  // Already running as an installed app? Hide the button.
+  const isStandalone = window.matchMedia("(display-mode: standalone)").matches || window.navigator.standalone === true;
+  if (isStandalone){ btn.style.display = "none"; return; }
+  // Chrome/Edge/Android: offer installation when the browser says it's ready
+  let deferredPrompt = null;
+  window.addEventListener("beforeinstallprompt", e => {
+    e.preventDefault();
+    deferredPrompt = e;
+    btn.style.display = "";
+  });
+  btn.addEventListener("click", async () => {
+    if (!deferredPrompt) return;
+    deferredPrompt.prompt();
+    try { await deferredPrompt.userChoice; } catch (err) { /* user dismissed */ }
+    deferredPrompt = null;
+    btn.style.display = "none";
+  });
+  window.addEventListener("appinstalled", () => { btn.style.display = "none"; toast("✅ PennyWise installed!"); });
+}
+
 /* ---------------- Init ---------------- */
 initLiquids();
 initDensitySelect();
 updateDensityVisibility();
 initSettings();
+initPWA();
 setSaleType("single");
 convertUnit();
 klConvert();
