@@ -8,6 +8,22 @@
   "orientation": "any",
   "background_color": "#f6faf7",
   "theme_color": "#2fb56b",
+  "screenshots": [
+    {
+      "src": "screenshot-wide.png",
+      "sizes": "1280x800",
+      "type": "image/png",
+      "form_factor": "wide",
+      "label": "Compare unit prices across products on desktop"
+    },
+    {
+      "src": "screenshot-mobile.png",
+      "sizes": "720x1280",
+      "type": "image/png",
+      "form_factor": "narrow",
+      "label": "Add products and see live unit prices on mobile"
+    }
+  ],
   "icons": [
     {
       "src": "icon-192.png",
