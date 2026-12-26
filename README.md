@@ -52,6 +52,10 @@ PennyWise includes a web app manifest and icons for PWA launch screens and home-
 - `maskable-512.png` — 512 × 512 maskable app icon
 - `icon.svg` and `icon-maskable.svg` — additional SVG icons
 
+The manifest also declares wide and narrow screenshots for richer install prompts on supported browsers.
+
+The service worker uses an offline-first app-shell cache (`pennywise-v3`). It caches the app files, manifest, and SVG icons on install, removes older PennyWise caches after activation, and caches successful same-origin requests as they are visited.
+
 ## Using PennyWise
 
 1. Open the **Add** tab.
@@ -106,6 +110,10 @@ Use a current version of Chrome, Edge, Firefox, or Safari.
 ├── icon-192.png         # 192 × 192 PWA icon
 ├── icon-512.png         # 512 × 512 PWA icon
 ├── maskable-512.png     # 512 × 512 maskable PWA icon
+├── screenshot-wide.png   # 1280 × 800 PWA install screenshot
+├── screenshot-mobile.png # 720 × 1280 PWA install screenshot
+├── make-icons.html       # Browser-based PNG icon generator
+├── make-screenshots.html # Browser-based PWA screenshot generator
 ├── LICENSE              # GNU General Public License v3
 └── README.md
 ```
