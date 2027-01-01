@@ -196,6 +196,24 @@ input.invalid{border-color:var(--coral);}
 .chip-toggle:focus-visible{outline:3px solid var(--orange); outline-offset:2px;}
 .link-btn{background:none; border:none; color:var(--green-dark); font-weight:600; font-size:.85rem; cursor:pointer; padding:6px; text-decoration:underline;}
 
+/* ---------- Help / FAQ ---------- */
+.faq{
+  background:#fff; border:2px solid var(--line); border-radius:14px;
+  margin-bottom:10px; overflow:hidden;
+}
+.faq[open]{border-color:var(--green);}
+.faq summary{
+  cursor:pointer; padding:14px 16px; font-weight:700; font-size:1rem;
+  list-style:none; display:flex; align-items:center; min-height:44px;
+}
+.faq summary::-webkit-details-marker{display:none;}
+.faq summary::after{content:"▾"; margin-left:auto; color:var(--green-dark); transition:transform .15s;}
+.faq[open] summary::after{transform:rotate(180deg);}
+.faq summary:hover{background:var(--green-light);}
+.faq summary:focus-visible{outline:3px solid var(--orange); outline-offset:-3px;}
+.faq-body{padding:0 16px 14px;}
+.faq-body p{margin:8px 0; font-size:.98rem;}
+
 /* ---------- Empty state ---------- */
 .empty{
   text-align:center; padding:44px 20px; color:var(--ink-soft);
@@ -254,6 +272,7 @@ input.invalid{border-color:var(--coral);}
   <button data-tab="compare" role="tab" aria-selected="false">⚖️ Compare</button>
   <button data-tab="tools" role="tab" aria-selected="false">🔧 Tools</button>
   <button data-tab="settings" role="tab" aria-selected="false">⚙️ Settings</button>
+  <button data-tab="help" role="tab" aria-selected="false">❓ Help</button>
 </nav>
 
 <main>
@@ -515,6 +534,113 @@ input.invalid{border-color:var(--coral);}
       <input type="file" id="importFile" accept=".json,application/json" style="display:none;">
     </div>
     <p class="error-msg" id="importMsg" role="alert"></p>
+  </div>
+</section>
+
+<!-- ================= HELP ================= -->
+<section id="tab-help" class="tab-panel" role="tabpanel">
+  <div class="card">
+    <h2 class="section-title">❓ How to use PennyWise</h2>
+    <p class="hint" style="margin-bottom:14px;">Tap any topic to open it. Short answers, real examples — no tech speak.</p>
+
+    <details class="faq" open>
+      <summary>🚀 Getting started in 3 steps</summary>
+      <div class="faq-body">
+        <p><strong>1. Add</strong> — tap ➕ Add, type the product name and the price on the shelf tag.</p>
+        <p><strong>2. Measure</strong> — tell the app how much is inside (e.g. 500 g, 1.5 L, or "6 items").</p>
+        <p><strong>3. Compare</strong> — saved products appear in 📋 My Products and ⚖️ Compare, where the cheapest real deal gets a 🏆 badge.</p>
+      </div>
+    </details>
+
+    <details class="faq">
+      <summary>🧾 Why unit prices matter</summary>
+      <div class="faq-body">
+        <p>Shelf prices trick you: the "big family pack" isn't always the better buy. PennyWise divides the price by how much you actually get.</p>
+        <p>Example: Milk A — S$3.20 for 1 L = <strong>S$0.32 per 100 ml</strong>. Milk B ("big value pack") — S$7.90 for 2 L = <strong>S$0.40 per 100 ml</strong>. Despite being the bigger pack, Milk B actually costs more per ml — the small bottle is the real deal!</p>
+      </div>
+    </details>
+
+    <details class="faq">
+      <summary>📦 Bundles &amp; multi-packs</summary>
+      <div class="faq-body">
+        <p>Choose <strong>Bundle / multi-pack</strong>, enter the full pack price and how many items are inside.</p>
+        <p>You still type the amount of <strong>one item</strong> — the app does the multiplying. Example: 6 cans × 330 ml at S$5.40 → it knows there are 1.98 L total and shows the price per 100 ml.</p>
+      </div>
+    </details>
+
+    <details class="faq">
+      <summary>🍎 Packs counted in items (like apples or eggs)</summary>
+      <div class="faq-body">
+        <p>Keep the unit on <strong>Items / pieces</strong> and enter <strong>how many are in the pack</strong>. A pack of 4 apples at S$4.00 → amount 4 → the app shows <strong>S$1.00 per apple</strong>.</p>
+        <p>A bundle of two 4-packs? Set bundle count to 2 → 8 apples total.</p>
+      </div>
+    </details>
+
+    <details class="faq">
+      <summary>🏷️ Category tags</summary>
+      <div class="faq-body">
+        <p>Type a product name and PennyWise guesses the category (e.g. "Oat milk" → Dairy). You can edit it.</p>
+        <p>Products in the same category are compared together, and the cheapest gets the 🏆 <strong>Best deal</strong> badge.</p>
+      </div>
+    </details>
+
+    <details class="faq">
+      <summary>🥛 Comparing products sold in kg vs litres</summary>
+      <div class="faq-body">
+        <p>Some liquids (like detergent) are sold by weight, others by volume. When adding a weight-sold liquid, pick its <strong>Liquid density</strong> (e.g. Liquid detergent).</p>
+        <p>PennyWise then converts kg to litres and compares it fairly per litre — you'll see a small "↔ converted" note so you know it's an estimate.</p>
+      </div>
+    </details>
+
+    <details class="faq">
+      <summary>🔢 Switching display units</summary>
+      <div class="faq-body">
+        <p>Every product card has a small dropdown: view the price <strong>per kg, per 100 g, per L, per 100 ml…</strong> whichever you find easiest.</p>
+        <p>The app suggests a sensible one automatically; change it any time.</p>
+      </div>
+    </details>
+
+    <details class="faq">
+      <summary>🔧 Tools tab (converters)</summary>
+      <div class="faq-body">
+        <p><strong>Unit converter:</strong> quick g/kg/oz/lb and ml/L/cup conversions.</p>
+        <p><strong>Kg ↔ Litre:</strong> for liquids — pick the liquid (water, oil, honey…) or type your own density, and convert both ways.</p>
+      </div>
+    </details>
+
+    <details class="faq">
+      <summary>👨‍👩‍👧 Sharing your list with family</summary>
+      <div class="faq-body">
+        <p>Settings → <strong>Export list</strong> sends you a small file of your products. Send it any way you like (WhatsApp, AirDrop, email).</p>
+        <p>Your family opens PennyWise → Settings → <strong>Import list</strong> and chooses Merge (add to theirs) or Replace.</p>
+      </div>
+    </details>
+
+    <details class="faq">
+      <summary>💱 Currencies &amp; exchange rates</summary>
+      <div class="faq-body">
+        <p>Set your currency (default S$) in Settings. Prices are stored as numbers, so changing the symbol updates everything instantly.</p>
+        <p>Want to see prices in other currencies? Pick a <strong>base currency</strong>, tap <strong>🔄 Update rates</strong> (refreshes automatically once a day), and tap the currency chips to choose which ones show on product cards.</p>
+      </div>
+    </details>
+
+    <details class="faq">
+      <summary>💾 Where is my data? Does it work offline?</summary>
+      <div class="faq-body">
+        <p>Your products are saved <strong>on your device only</strong> — nothing is uploaded anywhere. No account needed.</p>
+        <p>The app works <strong>offline</strong> once you've opened it before (great in supermarkets with bad signal).</p>
+        <p>⚠️ Clearing browser data or uninstalling deletes your list — export a backup now and then!</p>
+      </div>
+    </details>
+
+    <details class="faq">
+      <summary>📲 Installing on your phone</summary>
+      <div class="faq-body">
+        <p><strong>Android (Chrome):</strong> open the site → menu ⋮ → "Install app", or tap the 📲 button in the app header.</p>
+        <p><strong>iPhone (Safari):</strong> Share button → "Add to Home Screen".</p>
+        <p>It then behaves like a normal app: own icon, full screen, works offline.</p>
+      </div>
+    </details>
   </div>
 </section>
 
